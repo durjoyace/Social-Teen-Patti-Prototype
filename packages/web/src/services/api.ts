@@ -31,6 +31,11 @@ export type CircleAction =
   | {action:"schedule";id:string;night:Night|null};
 
 class ApiClient {
+  reminders(method="GET", subscription?:PushSubscriptionJSON) {
+    return this.request<{enabled:boolean;publicKey?:string|null}>("/reminders", {
+      method, body: subscription ? JSON.stringify(subscription) : undefined,
+    });
+  }
   getSocial() {return this.request<Social>("/circles");}
   changeCircle(input:CircleAction) {
     return this.request<{success:true}>("/circles",{method:"POST",body:JSON.stringify(input)});

@@ -1,3 +1,4 @@
+import { reminders, startReminders } from "./services/reminders.js";
 import { circlesRouter } from "./routes/circles.js";
 import express from "express";
 import { createServer } from "node:http";
@@ -99,6 +100,7 @@ app.use(
   authRouter,
 );
 export const roomManager = setupSocketHandlers(io);
+app.use("/api/reminders", reminders);
 app.use("/api/circles", circlesRouter(roomManager));
 app.use("/api/users", usersRouter);
 app.use("/api/payments", paymentsRouter);
@@ -146,6 +148,7 @@ async function start() {
     await prisma.$connect();
     console.log("[DB] Connected to database");
     await roomManager.initialize();
+    startReminders();
     const metricsTimer = setInterval(
       () =>
         console.log(

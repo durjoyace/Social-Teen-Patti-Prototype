@@ -21,7 +21,7 @@ const redeemSchema = z.object({ itemId: z.string().trim().min(1).max(64) });
 
 function handleError(error: unknown, res: Response) {
   if (error instanceof z.ZodError) {
-    res.status(400).json({ error: "Invalid input", details: error.errors });
+    res.status(400).json({ error: "Invalid input", details: error.issues });
     return;
   }
   if (error instanceof ReferralError) {

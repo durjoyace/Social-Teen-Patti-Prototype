@@ -29,7 +29,7 @@ const rawEnvSchema = z
 
     GOOGLE_CLIENT_ID: z.string().default(""),
     GOOGLE_CLIENT_SECRET: z.string().default(""),
-    PURCHASES_ENABLED: booleanString.default("false"),
+    PURCHASES_ENABLED: booleanString.default(false),
     RAZORPAY_KEY_ID: z.string().default(""),
     RAZORPAY_KEY_SECRET: z.string().default(""),
 

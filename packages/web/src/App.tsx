@@ -56,7 +56,6 @@ import { soundManager } from "./services/soundManager";
 import { premiumSounds } from "./services/premiumSounds";
 import { analytics } from "./services/analytics";
 import { errorTracker } from "./services/errorTracking";
-import { pushNotifications } from "./services/pushNotifications";
 import { api } from "./services/api";
 import {
   captureReferralAttribution,
@@ -231,7 +230,6 @@ export function App() {
 
   // Initialize all services
   useEffect(() => {
-    pushNotifications.init();
     analytics.welcomeViewed();
     if (referralAttribution) {
       analytics.referralLinkOpened(

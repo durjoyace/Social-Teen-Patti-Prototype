@@ -1,8 +1,10 @@
 import { auditPaths, isMobilePath } from "./audit-paths.mjs";
 import { spawnSync } from "node:child_process";
 
-const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
-const result = spawnSync(pnpmCommand, ["audit", "--prod", "--json"], {
+// pnpm 9 exhausts its heap enumerating Expo peer dependency paths.
+const pnpmCommand = process.platform === "win32" ? "npx.cmd" : "npx";
+const result = spawnSync(pnpmCommand, ["--yes","pnpm@10.18.0","audit", "--prod", "--json"], {
+  env: {...process.env, npm_config_manage_package_manager_versions: "false"},
   encoding: "utf8",
   timeout: 60_000,
   killSignal: "SIGKILL",

@@ -52,6 +52,7 @@ function decrypt(value: string) {
 export interface RoomStorage {
   load(): Promise<Room[]>;
   save(room: Room): Promise<void>;
+  updateSnapshot?(room: Room): Promise<void>;
   qualify(): Promise<void>;
 }
 export class PostgresRoomStorage implements RoomStorage {
@@ -59,6 +60,12 @@ export class PostgresRoomStorage implements RoomStorage {
     return (await prisma.runtimeRoom.findMany()).map((r) =>
       decode<Room>(decrypt(r.snapshot)),
     );
+  }
+  async updateSnapshot(room: Room) {
+    await prisma.runtimeRoom.update({
+      where: {id:room.id},
+      data: {snapshot:encrypt(encode(room))},
+    });
   }
   async save(room: Room) {
     await serializable(async (tx) => {
@@ -153,14 +160,12 @@ export class PostgresRoomStorage implements RoomStorage {
       for (const seat of room.players.values()) {
         if (seat.isBot || reservations.some((r) => r.userId === seat.odic))
           continue;
-        const before = await tx.user.findUniqueOrThrow({
-          where: { id: seat.odic },
-        });
-        const claimed = await tx.user.updateMany({
+        const [claimed] = await tx.user.updateManyAndReturn({
+          select: { chips: true },
           where: { id: seat.odic, isBanned: false, chips: { gte: seat.chips } },
           data: { chips: { decrement: seat.chips } },
         });
-        if (claimed.count !== 1) throw new Error("Not enough available chips");
+        if (!claimed) throw new Error("Not enough available chips");
         await tx.tableReservation.create({
           data: { userId: seat.odic, roomId: room.id, chips: seat.chips },
         });
@@ -169,8 +174,8 @@ export class PostgresRoomStorage implements RoomStorage {
             userId: seat.odic,
             type: "BUY_IN",
             amount: -seat.chips,
-            balanceBefore: before.chips,
-            balanceAfter: before.chips - seat.chips,
+            balanceBefore: claimed.chips + seat.chips,
+            balanceAfter: claimed.chips,
             referenceId: `${room.id}:${room.revision}`,
           },
         });
@@ -185,17 +190,27 @@ export class PostgresRoomStorage implements RoomStorage {
     });
   }
   async qualify() {
-    for (const hand of await prisma.handSettlement.findMany({
+    const hands = await prisma.handSettlement.findMany({
       where: { qualified: false },
       orderBy: { createdAt: "asc" },
-      take: 50,
-    })) {
+      select: { id: true, participants: true },
+      take: 100,
+    });
+    if (!hands.length) return;
+    const candidates = await prisma.referral.findMany({
+      where: { status: "PENDING", inviteeId: { in: hands.flatMap(h => h.participants as string[]) } },
+      select: { inviteeId: true },
+    });
+    const pending = new Set(candidates.map(r => r.inviteeId));
+    for (const hand of hands) {
       const ids = hand.participants as string[];
-      for (const id of ids) await qualifyReferralForGame(id, hand.id, ids);
-      await prisma.handSettlement.update({
-        where: { id: hand.id },
-        data: { qualified: true },
-      });
+      for (const id of ids) {
+        if (pending.has(id)) await qualifyReferralForGame(id, hand.id, ids);
+      }
     }
+    await prisma.handSettlement.updateMany({
+      where: { id: { in: hands.map(h => h.id) } },
+      data: { qualified: true },
+    });
   }
 }

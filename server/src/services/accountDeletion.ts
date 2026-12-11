@@ -39,6 +39,7 @@ export async function deleteAccount(userId: string, password?: string) {
       409,
     );
   await prisma.$transaction(async (tx) => {
+    await tx.reminderDevice.deleteMany({ where: { session: { userId } } });
     await tx.authSession.updateMany({
       where: { userId },
       data: { revokedAt: new Date() },

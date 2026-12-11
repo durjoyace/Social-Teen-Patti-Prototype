@@ -1,5 +1,6 @@
 import { usePreferences } from "../../src/stores/preferences";
-import { useState } from "react";
+import { changeReminders } from "../../src/services/reminders";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Linking,
@@ -19,10 +20,34 @@ import { colors } from "../../src/theme/tokens";
 const LEGAL_URL = "https://social-teen-patti.vercel.app/legal.html";
 
 export default function SettingsScreen() {
-  const { sound, haptics, notifications, set: preference } = usePreferences();
+  const { sound, haptics, set: preference } = usePreferences();
   const setSound = (v: boolean) => preference("sound", v);
   const setHaptics = (v: boolean) => preference("haptics", v);
-  const setNotifications = (v: boolean) => preference("notifications", v);
+  const [notifications, enabled] = useState(false);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    api
+      .get<{ enabled: boolean }>("/reminders")
+      .then((r) => enabled(r.enabled))
+      .catch(() =>
+        Alert.alert("Could not check reminders", "Reopen Settings to retry."),
+      )
+      .finally(() => setLoading(false));
+  }, []);
+  async function setNotifications(v: boolean) {
+    setLoading(true);
+    try {
+      await changeReminders(v);
+      enabled(v);
+    } catch (error) {
+      Alert.alert(
+        "Game night reminders",
+        error instanceof Error ? error.message : "Try again later.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
   const [confirmation, setConfirmation] = useState("");
   const [password, setPassword] = useState("");
   const [deleteError, setDeleteError] = useState("");
@@ -91,10 +116,16 @@ export default function SettingsScreen() {
 
       <GlassCard style={styles.section} pressable={false}>
         {[
+          {
+            label: "Club point alerts",
+            value: usePreferences.getState().notifications,
+            onChange: (v: boolean) => preference("notifications", v),
+          },
           { label: "Sound Effects", value: sound, onChange: setSound },
           { label: "Haptic Feedback", value: haptics, onChange: setHaptics },
           {
-            label: "Notifications",
+            label: "Game nights · 30 min before",
+            disabled: loading,
             value: notifications,
             onChange: setNotifications,
           },
@@ -102,6 +133,7 @@ export default function SettingsScreen() {
           <View key={item.label} style={styles.row}>
             <Text style={styles.rowLabel}>{item.label}</Text>
             <Switch
+              disabled={item.disabled}
               value={item.value}
               onValueChange={item.onChange}
               trackColor={{ false: "rgba(255,255,255,0.1)", true: "#22c55e" }}

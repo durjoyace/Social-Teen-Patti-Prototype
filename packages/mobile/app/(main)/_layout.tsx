@@ -1,3 +1,5 @@
+import * as Notifications from "expo-notifications";
+import { useGameStore } from "../../src/stores/gameStore";
 import { useCallback, useEffect, useRef } from "react";
 import { Alert, View, Text, StyleSheet, Pressable } from "react-native";
 import { Slot, useRouter, usePathname } from "expo-router";
@@ -13,6 +15,7 @@ import {
 
 const TABS = [
   { path: "/(main)/lobby", label: "Home", emoji: "🏠" },
+  { path: "/(main)/circles", label: "Circles", emoji: "📅" },
   { path: "/(main)/referrals", label: "Invite", emoji: "🤝" },
   { path: "/(main)/profile", label: "Profile", emoji: "👤" },
   { path: "/(main)/settings", label: "Settings", emoji: "⚙️" },
@@ -23,6 +26,12 @@ export default function MainLayout() {
   const router = useRouter();
   const pathname = usePathname();
   const joiningRoom = useRef(false);
+  const response = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (response?.notification.request.content.data?.screen !== "circles") return;
+    Notifications.clearLastNotificationResponse();
+    if (!useGameStore.getState().roomSnapshot) router.push("/(main)/circles");
+  }, [response, router]);
 
   const joinPendingRoom = useCallback(async (url?: string) => {
     if (url) await captureReferralUrl(url);
@@ -68,7 +77,7 @@ export default function MainLayout() {
       <View style={styles.tabBar}>
         {TABS.map((tab) => {
           const isActive =
-            pathname === tab.path || pathname.startsWith(tab.path);
+            pathname === tab.path.replace("/(main)", "");
           return (
             <Pressable
               key={tab.path}

@@ -12,6 +12,64 @@ import { socketService } from "../services/socket";
 import { calendarEvent } from "./night";
 import "./circles.css";
 
+import { canPush, togglePush } from "../services/pushNotifications";
+
+function Reminders() {
+  const [status, setStatus] = useState<{
+    enabled: boolean;
+    publicKey?: string | null;
+  }>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (canPush)
+      api
+        .reminders()
+        .then(setStatus)
+        .catch(() =>
+          setError("Could not check reminders. Reopen Circles to retry."),
+        );
+  }, []);
+  async function toggle() {
+    if (!status) return;
+    setBusy(true);
+    setError("");
+    try {
+      await togglePush(!status.enabled, status.publicKey ?? null);
+      setStatus({ ...status, enabled: !status.enabled });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update reminders.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div>
+      {status && (status.enabled || status.publicKey) ? (
+        <button
+          type="button"
+          disabled={busy}
+          aria-pressed={status.enabled}
+          onClick={toggle}
+        >
+          {busy
+            ? "Updating…"
+            : status.enabled
+              ? "Turn off game night reminders"
+              : "Remind me 30 min before game nights"}
+        </button>
+      ) : (
+        (!canPush || status) && (
+          <small>
+            Use Add to calendar for game night reminders on this device.
+          </small>
+        )
+      )}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+
 const week = [
   "Sunday",
   "Monday",
@@ -117,7 +175,17 @@ function Schedule({
 export function CircleHub({ onCreateTable }: { onCreateTable: () => void }) {
   const { user, updateUser } = useAuthStore();
   const room = useGameStore((s) => s.currentRoom);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() =>
+    new URLSearchParams(location.search).has("circles"),
+  );
+  useEffect(() => {
+    const receive = (e: MessageEvent) => {
+      if (e.data === "open-circles") setOpen(true);
+    };
+    navigator.serviceWorker?.addEventListener("message", receive);
+    return () =>
+      navigator.serviceWorker?.removeEventListener("message", receive);
+  }, []);
   const [data, setData] = useState<Social>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -198,6 +266,7 @@ export function CircleHub({ onCreateTable }: { onCreateTable: () => void }) {
       </button>
       {open && (
         <div className="circle-content">
+          {user && <Reminders key={user.id} />}
           <div className="flex items-center justify-between">
             <h2 className="font-display text-2xl">Your clubhouse</h2>
             <button onClick={() => void load()}>Refresh</button>

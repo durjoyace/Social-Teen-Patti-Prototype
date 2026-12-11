@@ -25,6 +25,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
+    android: {
+      ...config.android,
+      ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
+    },
     name: config.name || 'Social Teen Patti',
     slug: config.slug || 'social-teen-patti',
     extra: {

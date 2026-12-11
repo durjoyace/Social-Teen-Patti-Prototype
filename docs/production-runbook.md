@@ -91,3 +91,16 @@ The referral migration is additive. Roll application deployments back first to t
 Expo's build graph still contains consumers of the callable `brace-expansion` 1.x API, while the current memory-bound implementation is 5.x. `packages/brace-expansion-compat` is a tested CommonJS adapter over patched 5.x and is applied through a narrow pnpm override. Do not remove or widen that override without rerunning `pnpm audit:prod`, `pnpm verify`, and the Android export gate.
 
 The full dependency audit currently reports only GHSA-w3rx-r6r6-pgpr and GHSA-5p2g-fcmc-qvqq through Expo/Metro's `image-size@1.2.1`. Both advisories currently report no patched version. They are outside the web/server runtime graph, which is why the approved web beta uses a separately blocking `audit:web-beta` command while retaining the failing full audit as the mobile-store hold.
+
+### Game night release checks
+
+- Keep VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY stable on Railway. The single server polls every minute for weekly games 25–30 minutes away in each circle's time zone. A database claim suppresses duplicates. Provider errors release the claim for retry within the window. A crash after claiming can lose a notification. Acceptance does not confirm device delivery.
+- Reminders apply to all private circles for the current session. Test opting in, rescheduling, cancelling and signing out on each device. Imported calendar reminders remain static. The host opens the table.
+- EAS project @durjoyace1/social-teen-patti uses the live API for preview and production. Supply GOOGLE_SERVICES_JSON as an EAS file variable, provision FCM v1 and Apple push credentials, and configure EXPO_PUSH_ACCESS_TOKEN on Railway if enhanced Expo push security is enabled.
+- Keep store submission on hold for the mobile dependency audit. Verify signing and push on real devices, including cold-start taps. Publish domain association files only after verifying the signing team and Android certificate fingerprints. Run the preview build script in packages/mobile for each platform before production.
+
+### Local capacity test
+
+Use a disposable PostgreSQL database named tp_load_test on 127.0.0.1 with NODE_ENV=test. From server, run Prisma migrate deploy then `node --import tsx scripts/load.mjs 40 3 0` for 40 two-player tables, three hands and zero milliseconds between table starts. Use 150 for staggered arrivals. The test seeds sessions directly and retains synthetic ledger history. Start with a fresh database after an interrupted run. Never use a shared database.
+
+The harness uses real Socket.IO WebSockets and local PostgreSQL. It checks hidden cards, settlement counts, chip conservation, progress, command acknowledgements and table cleanup. Actions include blind, see cards, chaal and pack. Timing excludes initial seating and final leave. Keep one authoritative server replica until room ownership and cross-replica routing exist. Repeat on dedicated staging with sustained arrivals, reconnects and production-like database latency before setting a public capacity target.

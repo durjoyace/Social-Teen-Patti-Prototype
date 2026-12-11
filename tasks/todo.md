@@ -107,3 +107,10 @@ Release b175029 on December 11
 - A separate live two-guest test verified reconnect, private reveals, duplicate commands, replay, referral attribution and chip conservation. Both accounts were anonymized.
 - Local checks passed with 25 server tests, server and web TypeScript, production builds and the cohort query against synthetic fixtures. The web build still warns about main and analytics chunk sizes.
 - Production retention rates and sustained capacity are unmeasured. Calendar events are static imports. Hosts open tables manually. No native app deployment.
+
+## Reminders, mobile release and capacity
+- [x] Inspect scheduling, native distribution settings and multiplayer constraints.
+- [x] Implement opt-in reminders and validate rescheduling and cancellation.
+- [ ] Prepare iOS and Android release builds and check signing readiness.
+- [ ] Run isolated multiplayer load tests, address bottlenecks and report limits.
+- [ ] Verify release artifacts and deployment status.

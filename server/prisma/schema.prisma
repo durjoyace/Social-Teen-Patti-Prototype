@@ -806,6 +806,7 @@ model HandSettlement {
   @@index([qualified, createdAt])
 }
 model AuthSession {
+  reminderDevice ReminderDevice?
   id String @id
   userId String
   refreshHash String
@@ -821,4 +822,22 @@ model SocialDay {
   hands Int @default(1)
   @@id([userId, day])
   @@index([day])
+}
+
+model ReminderDevice {
+  id String @id
+  sessionId String @unique
+  session AuthSession @relation(fields:[sessionId],references:[id],onDelete:Cascade)
+  subscription Json
+  deliveries NightDelivery[]
+}
+
+model NightDelivery {
+  deviceId String
+  device ReminderDevice @relation(fields:[deviceId],references:[id],onDelete:Cascade)
+  clubId String
+  occurrence String
+  createdAt DateTime @default(now())
+  @@id([deviceId,clubId,occurrence])
+  @@index([createdAt])
 }

@@ -113,7 +113,7 @@ authRouter.post("/guest", async (req: Request, res: Response) => {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      res.status(400).json({ error: "Invalid input", details: error.errors });
+      res.status(400).json({ error: "Invalid input", details: error.issues });
       return;
     }
     console.error("Guest login error:", error);
@@ -190,7 +190,7 @@ authRouter.post("/register", async (req: Request, res: Response) => {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      res.status(400).json({ error: "Invalid input", details: error.errors });
+      res.status(400).json({ error: "Invalid input", details: error.issues });
       return;
     }
     if (
@@ -258,7 +258,7 @@ authRouter.post("/login", async (req: Request, res: Response) => {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      res.status(400).json({ error: "Invalid input", details: error.errors });
+      res.status(400).json({ error: "Invalid input", details: error.issues });
       return;
     }
     console.error("Login error:", error);
@@ -386,7 +386,7 @@ authRouter.post(
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ error: "Invalid input", details: error.errors });
+        res.status(400).json({ error: "Invalid input", details: error.issues });
         return;
       }
       if (
@@ -435,6 +435,7 @@ function serializeUser(user: any) {
 }
 
 authRouter.post("/logout", authMiddleware, async (req, res) => {
+  await prisma.reminderDevice.deleteMany({ where: { sessionId: req.user!.sessionId! } });
   await prisma.authSession.updateMany({
     where: { id: req.user!.sessionId, userId: req.user!.userId },
     data: { revokedAt: new Date() },

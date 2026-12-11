@@ -9,7 +9,10 @@
       "distribution": "internal",
       "environment": "preview",
       "env": {
-        "APP_ENV": "preview"
+        "APP_ENV": "preview",
+        "EXPO_PUBLIC_API_URL": "https://teen-patti-server-production-8150.up.railway.app/api",
+        "EXPO_PUBLIC_SOCKET_URL": "https://teen-patti-server-production-8150.up.railway.app",
+        "EXPO_PUBLIC_APP_URL": "https://social-teen-patti.vercel.app"
       },
       "android": {
         "buildType": "apk"
@@ -20,7 +23,10 @@
       "environment": "production",
       "autoIncrement": true,
       "env": {
-        "APP_ENV": "production"
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_API_URL": "https://teen-patti-server-production-8150.up.railway.app/api",
+        "EXPO_PUBLIC_SOCKET_URL": "https://teen-patti-server-production-8150.up.railway.app",
+        "EXPO_PUBLIC_APP_URL": "https://social-teen-patti.vercel.app"
       }
     }
   },

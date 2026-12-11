@@ -1,15 +1,14 @@
-import { Audio } from "expo-av";
+import { createAudioPlayer } from "expo-audio";
 import { usePreferences } from "../stores/preferences";
+
+let player: ReturnType<typeof createAudioPlayer> | undefined;
 export async function playTurn() {
   if (!usePreferences.getState().sound) return;
   try {
-    const { sound } = await Audio.Sound.createAsync(
-      require("../../assets/turn.wav"),
-      { shouldPlay: true, volume: 0.4 },
-    );
-    sound.setOnPlaybackStatusUpdate((status) => {
-      if (status.isLoaded && status.didJustFinish) void sound.unloadAsync();
-    });
+    player ??= createAudioPlayer(require("../../assets/turn.wav"));
+    player.volume = 0.4;
+    await player.seekTo(0);
+    player.play();
   } catch {
     /* Sound must not prevent a turn. */
   }

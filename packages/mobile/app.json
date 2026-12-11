@@ -8,40 +8,62 @@
     "userInterfaceStyle": "dark",
     "scheme": "teenpatti",
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0a0a0a"
+      "backgroundColor": "#07110E"
     },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.battlegreen.socialteenpatti",
       "backgroundColor": "#0a0a0a",
-      "associatedDomains": ["applinks:social-teen-patti.vercel.app"]
+      "associatedDomains": [
+        "applinks:social-teen-patti.vercel.app"
+      ]
     },
     "android": {
       "package": "com.battlegreen.socialteenpatti",
-      "adaptiveIcon": {
-        "backgroundColor": "#0a0a0a",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png"
-      },
       "intentFilters": [
         {
           "action": "VIEW",
           "autoVerify": true,
-          "data": [{ "scheme": "https", "host": "social-teen-patti.vercel.app", "pathPrefix": "/invite" }],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "data": [
+            {
+              "scheme": "https",
+              "host": "social-teen-patti.vercel.app",
+              "pathPrefix": "/invite"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-notifications",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "extra": {
-      "apiUrl": "http://localhost:3001/api",
-      "socketUrl": "http://localhost:3001",
-      "appUrl": "https://social-teen-patti.vercel.app"
-    }
+      "eas": {
+        "projectId": "4b2ef35c-f129-4a55-9f38-de4f933c754d"
+      }
+    },
+    "owner": "durjoyace1"
   }
 }

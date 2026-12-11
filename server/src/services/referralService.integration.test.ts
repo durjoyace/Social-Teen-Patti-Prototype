@@ -543,6 +543,43 @@ test(
       assert.equal(invited.key, undefined);
       assert.equal(invited.code, created.room.roomCode);
       assert.deepEqual(invited.night, night);
+      const { dispatchNights } = await import("./reminders.js");
+      const toggle = async (method: string) => {
+        const response = await fetch(url + "/api/reminders", {
+          method,
+          headers: {
+            Authorization: "Bearer " + accounts[1].token,
+            "Content-Type": "application/json",
+          },
+          body:
+            method === "POST"
+              ? JSON.stringify({ token: "ExponentPushToken[testOnly12345]" })
+              : undefined,
+        });
+        assert.equal(response.status, 200);
+        return ((await response.json()) as { enabled: boolean }).enabled;
+      };
+      assert.equal(await toggle("GET"), false);
+      assert.equal(await toggle("POST"), true);
+      let sent = 0;
+      const sweep = () =>
+        dispatchNights(new Date("2026-01-05T00:00:00Z"), async () => {
+          sent++;
+          return "accepted" as const;
+        });
+      await circleRequest(0, {
+        action: "schedule",
+        id,
+        night: { ...night, time: "20:00" },
+      });
+      await sweep();
+      assert.equal(sent, 0);
+      await circleRequest(0, { action: "schedule", id, night });
+      await Promise.all([sweep(), sweep()]);
+      assert.equal(sent, 1);
+      assert.equal(await toggle("DELETE"), false);
+      await sweep();
+      assert.equal(sent, 1);
       await circleRequest(1, { action: "felt", felt: "lagoon" });
       assert.equal(
         (

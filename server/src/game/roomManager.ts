@@ -78,6 +78,7 @@ export class RoomManager {
   private maintenance?: ReturnType<typeof setInterval>;
   private closed = false;
   private ready = false;
+  private qualifying?: Promise<void>;
   readonly metrics = {
     commands: 0,
     failedCommands: 0,
@@ -114,7 +115,15 @@ export class RoomManager {
             )
               await this.leaveInternal(p.odic);
         }
-        await this.storage.qualify();
+        // Referral work has its own durable queue. Never hold up game actions.
+        this.qualifying ??= this.storage
+          .qualify()
+          .catch(() => {
+            console.error("Referral processing deferred");
+          })
+          .finally(() => {
+            this.qualifying = undefined;
+          });
       }).catch(() => {});
     }, 5000);
     this.maintenance.unref();
@@ -131,10 +140,8 @@ export class RoomManager {
     };
   }
   private run<T>(work: () => Promise<T>): Promise<T> {
-    const result = this.tail.then(async () => {
-      if (this.closed) throw new Error("Server is draining");
-      return work();
-    });
+    if (this.closed) return Promise.reject(new Error("Server is draining"));
+    const result = this.tail.then(work);
     this.tail = result.catch((error) => {
       this.metrics.failedCommands++;
       console.error("[Room command]", error);
@@ -147,13 +154,26 @@ export class RoomManager {
   private async commit(next: Room) {
     next.revision++;
     next.updatedAt = Date.now();
+    const previous = this.rooms.get(next.id);
+    // Only a roster change or a new settlement can change reserved balances.
+    const snapshotOnly =
+      previous &&
+      next.players.size > 0 &&
+      previous.players.size === next.players.size &&
+      [...next.players].every(
+        ([id, p]) => previous.players.get(id)?.chips === p.chips,
+      ) &&
+      (next.gameState?.status !== "finished" ||
+        (previous.gameState?.status === "finished" &&
+          previous.gameState.sessionId === next.gameState.sessionId));
     try {
-      await this.storage.save(next);
+      if (snapshotOnly && this.storage.updateSnapshot)
+        await this.storage.updateSnapshot(next);
+      else await this.storage.save(next);
     } catch (e) {
       this.metrics.lastStorageErrorAt = Date.now();
       throw e;
     }
-    const previous = this.rooms.get(next.id);
     if (next.players.size) this.rooms.set(next.id, next);
     else this.rooms.delete(next.id);
     this.metrics.commands++;
@@ -619,8 +639,9 @@ export class RoomManager {
   async close() {
     this.ready = false;
     if (this.maintenance) clearInterval(this.maintenance);
-    for (const timer of this.timers.values()) clearTimeout(timer);
-    await this.tail;
     this.closed = true;
+    await this.tail;
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    await this.qualifying;
   }
 }
