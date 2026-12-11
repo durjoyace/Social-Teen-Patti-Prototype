@@ -70,6 +70,7 @@ function mapApiUser(apiUser: any): User {
     vipPoints: apiUser.vipPoints || 0,
     totalWinnings: parseInt(apiUser.totalWinnings || "0"),
     isGuest: apiUser.isGuest ?? true,
+    felt: apiUser.felt ?? "classic",
     equippedItems: apiUser.equippedItems ?? {},
   };
 }

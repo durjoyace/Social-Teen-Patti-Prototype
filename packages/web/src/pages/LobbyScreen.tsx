@@ -9,10 +9,8 @@ import {
   CircleUserRound,
   Coins,
   Copy,
-  Diamond,
   DoorOpen,
   Hash,
-  Heart,
   HelpCircle,
   Link2,
   LockKeyhole,
@@ -21,13 +19,14 @@ import {
   RefreshCw,
   Settings,
   ShieldCheck,
-  Spade,
   UserRound,
   Users,
   Wifi,
   WifiOff,
   X,
 } from "lucide-react";
+import { CircleHub } from "../components/CircleHub";
+import { ClubEmblem } from "../components/ClubEmblem";
 import { Layout } from "../components/Layout";
 import { useAuthStore } from "../stores/authStore";
 import { useGameStore } from "../stores/gameStore";
@@ -102,7 +101,7 @@ export function LobbyScreen({
 
   const roomCode = currentRoom?.roomCode || null;
   const isActiveTable = Boolean(currentRoom);
-  const maxSeats = Math.min(Math.max(currentRoom?.maxPlayers || 6, 2), 6);
+  const maxSeats = Math.min(Math.max(currentRoom?.maxPlayers || 6, 2), 9);
   const occupiedSeats = currentRoom
     ? Math.min(Math.max(currentRoom.currentPlayers, 1), maxSeats)
     : 0;
@@ -369,6 +368,7 @@ export function LobbyScreen({
           </header>
 
           <main>
+            <CircleHub onCreateTable={onCreateGame} />
             {currentRoom && (
               <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#E8B04A]/40 bg-[#10231B] p-3 lg:hidden">
                 <div>
@@ -407,6 +407,7 @@ export function LobbyScreen({
                 className="club-table-shell"
               >
                 <div
+                  data-felt={user?.felt}
                   data-table-theme={user?.equippedItems?.TABLE_THEME}
                   className="club-table-felt"
                 >
@@ -445,7 +446,7 @@ export function LobbyScreen({
                     </span>
                   </div>
 
-                  {Array.from({ length: maxSeats }, (_, index) => {
+                  {currentRoom && maxSeats <= 6 && Array.from({ length: maxSeats }, (_, index) => {
                     const occupied = members.some(
                       (p) => p.seatPosition === index,
                     );
@@ -463,11 +464,11 @@ export function LobbyScreen({
                           "club-seat",
                           seatPositions[index],
                           occupied && "club-seat--occupied",
-                          index === 0 && occupied && "club-seat--you",
+                          me?.seatPosition === index && occupied && "club-seat--you",
                         )}
                       >
                         <span className="club-seat__medallion">
-                          {occupied && index === 0 ? (
+                          {occupied && me?.seatPosition === index ? (
                             <UserRound className="h-6 w-6" />
                           ) : (
                             <CircleUserRound className="h-6 w-6" />
@@ -515,33 +516,20 @@ export function LobbyScreen({
                       </>
                     ) : (
                       <>
-                        <div className="table-card-fan" aria-hidden="true">
-                          <span className="table-card table-card--left">
-                            <strong>A</strong>
-                            <Spade />
-                          </span>
-                          <span className="table-card table-card--center">
-                            <strong>A</strong>
-                            <Heart />
-                          </span>
-                          <span className="table-card table-card--right">
-                            <strong>A</strong>
-                            <Diamond />
-                          </span>
-                        </div>
-                        <h1
-                          id="friend-table-title"
-                          className="club-table-title"
-                        >
-                          Ready for your people.
+                        <ClubEmblem />
+                        <h1 id="friend-table-title" className="club-table-title">
+                          Your private table
                         </h1>
                         <p className="club-table-subtitle">
-                          Start one private table, then share one link with the
-                          friends you already know.
+                          Create a room and send your friends the link.
                         </p>
-                        <div className="club-table-assurance">
-                          <ShieldCheck className="h-4 w-4" /> Adults 18+ ·
-                          social play only
+                        <div className="mt-5 flex flex-wrap justify-center gap-2">
+                          <button onClick={onJoinByCode} className="club-shortcut">
+                            <Hash size={16} /> Join by code
+                          </button>
+                          <button onClick={() => void startPractice()} disabled={pendingAction !== null} className="club-shortcut">
+                            <Play size={16} /> AI practice
+                          </button>
                         </div>
                       </>
                     )}
@@ -720,8 +708,7 @@ export function LobbyScreen({
                         Host the table
                       </h2>
                       <p className="mt-2 text-sm leading-6 text-[#B7C9C0]">
-                        Choose the recommended setup now; change the rules only
-                        if your group needs to.
+                        Start with the standard rules or choose your own.
                       </p>
                       <button
                         type="button"

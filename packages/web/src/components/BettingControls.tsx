@@ -1,5 +1,5 @@
 import { useTranslation } from "../i18n";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Eye,
@@ -8,8 +8,6 @@ import {
   TrendingUp,
   Users,
   Sparkles,
-  Minus,
-  Plus,
   Coins,
 } from "lucide-react";
 import type { ActionType } from "../types";
@@ -25,8 +23,6 @@ import {
 interface BettingControlsProps {
   availableActions: ActionType[];
   currentBet: number;
-  minBet: number;
-  maxBet: number;
   isBlind: boolean;
   playerChips: number;
   pot: number;
@@ -115,7 +111,6 @@ const actionConfig: Record<ActionType, ActionConfig> = {
   },
 };
 
-const QUICK_BET_MULTIPLIERS = [2];
 const IMMEDIATE_ACTIONS: ActionType[] = [
   "pack",
   "show",
@@ -129,8 +124,6 @@ const PRIMARY_ACTIONS: ActionType[] = ["chaal", "blind", "pack", "boot"];
 export function BettingControls({
   availableActions,
   currentBet,
-  minBet,
-  maxBet,
   isBlind,
   playerChips,
   pot,
@@ -138,74 +131,17 @@ export function BettingControls({
   disabled,
 }: BettingControlsProps) {
   const { t } = useTranslation();
-  const [selectedAction, setSelectedAction] = useState<ActionType | null>(null);
-  const [customBet, setCustomBet] = useState(currentBet);
-  const [showBetSlider, setShowBetSlider] = useState(false);
+  const [confirmRaise, setConfirmRaise] = useState(false);
   const { onButtonPress } = useHaptics();
-
   const baseBetAmount = isBlind ? currentBet : currentBet * 2;
-  const betCeiling = Math.max(minBet, Math.min(maxBet, playerChips));
-  const minimumRaise = baseBetAmount * 2;
-
-  const handleActionSelect = useCallback(
-    (action: ActionType) => {
-      onButtonPress();
-
-      if (IMMEDIATE_ACTIONS.includes(action)) {
-        onAction(action);
-        return;
-      }
-
-      if (action === "raise") {
-        setSelectedAction(action);
-        setCustomBet(
-          Math.min(betCeiling, Math.max(minimumRaise, baseBetAmount * 2)),
-        );
-        setShowBetSlider(true);
-        return;
-      }
-
-      onAction(action, Math.min(baseBetAmount, playerChips));
-    },
-    [
-      baseBetAmount,
-      betCeiling,
-      minimumRaise,
-      onAction,
-      onButtonPress,
-      playerChips,
-    ],
-  );
-
-  const handleBetConfirm = useCallback(() => {
-    if (!selectedAction) return;
-    onAction(selectedAction, customBet);
-    setSelectedAction(null);
-    setShowBetSlider(false);
-  }, [selectedAction, customBet, onAction]);
-
-  const adjustBet = useCallback(
-    (multiplier: number) => {
-      setCustomBet(
-        Math.min(
-          Math.max(baseBetAmount * multiplier, minimumRaise),
-          betCeiling,
-        ),
-      );
-      onButtonPress();
-    },
-    [baseBetAmount, betCeiling, minimumRaise, onButtonPress],
-  );
-
-  const incrementBet = useCallback(
-    (amount: number) => {
-      setCustomBet((previous) =>
-        Math.min(Math.max(previous + amount, minimumRaise), betCeiling),
-      );
-      onButtonPress();
-    },
-    [betCeiling, minimumRaise, onButtonPress],
-  );
+  // The server accepts exactly twice the call. There is no custom range.
+  const raiseCost = baseBetAmount * 2;
+  function handleActionSelect(action: ActionType) {
+    onButtonPress();
+    if (action === "raise") setConfirmRaise(true);
+    else if (IMMEDIATE_ACTIONS.includes(action)) onAction(action);
+    else onAction(action, baseBetAmount);
+  }
 
   const primaryActions = useMemo(
     () => availableActions.filter((action) => PRIMARY_ACTIONS.includes(action)),
@@ -216,11 +152,6 @@ export function BettingControls({
       availableActions.filter((action) => !PRIMARY_ACTIONS.includes(action)),
     [availableActions],
   );
-
-  const closeRaiseSheet = () => {
-    setShowBetSlider(false);
-    setSelectedAction(null);
-  };
 
   return (
     <motion.section
@@ -251,106 +182,31 @@ export function BettingControls({
           </p>
         </div>
 
-        <SlideUpSheet
-          isOpen={showBetSlider}
-          onClose={closeRaiseSheet}
-          title="Set your raise"
-          snapPoints={[0.48, 0.68]}
-        >
-          <div className="space-y-5">
-            <div className="flex items-center justify-center gap-5">
-              <PressableButton
-                onClick={() => incrementBet(-minBet)}
-                variant="secondary"
-                disabled={customBet <= minimumRaise}
-                className="flex h-12 w-12 items-center justify-center rounded-full p-0"
-                ariaLabel={`Decrease raise by ${formatChips(minBet)}`}
-              >
-                <Minus aria-hidden="true" className="h-5 w-5" />
-              </PressableButton>
-
-              <div className="min-w-36 text-center">
-                <AnimatedChipCount
-                  value={customBet}
-                  prefix="◉ "
-                  className="text-3xl font-bold text-[#E8B04A]"
-                  duration={200}
-                />
-                <p className="mt-1 text-xs uppercase tracking-[0.16em] text-[#A8B5AF]">
-                  Raise amount
-                </p>
-              </div>
-
-              <PressableButton
-                onClick={() => incrementBet(minBet)}
-                variant="secondary"
-                disabled={customBet >= betCeiling}
-                className="flex h-12 w-12 items-center justify-center rounded-full p-0"
-                ariaLabel={`Increase raise by ${formatChips(minBet)}`}
-              >
-                <Plus aria-hidden="true" className="h-5 w-5" />
-              </PressableButton>
-            </div>
-
-            <label className="block">
-              <span className="sr-only">Raise amount</span>
-              <input
-                type="range"
-                min={minimumRaise}
-                max={betCeiling}
-                step={minBet}
-                value={customBet}
-                onChange={(event) => setCustomBet(Number(event.target.value))}
-                className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/10 accent-[#E8B04A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8B04A] focus-visible:ring-offset-4 focus-visible:ring-offset-[#0E1B17]"
-              />
-            </label>
-
-            <div
-              className="grid grid-cols-5 gap-2"
-              aria-label="Quick raise amounts"
-            >
-              {QUICK_BET_MULTIPLIERS.map((multiplier) => (
-                <PressableButton
-                  key={multiplier}
-                  onClick={() => adjustBet(multiplier)}
-                  variant={
-                    customBet ===
-                    Math.min(baseBetAmount * multiplier, betCeiling)
-                      ? "primary"
-                      : "ghost"
-                  }
-                  className="rounded-lg px-2 py-2.5 text-sm"
-                  ariaLabel={`Set raise to ${multiplier} times the bet`}
-                >
-                  {multiplier}×
-                </PressableButton>
-              ))}
-            </div>
-
-            <PressableButton
-              onClick={handleBetConfirm}
-              variant="primary"
-              className="w-full rounded-xl py-4 text-base"
-            >
-              Raise{" "}
-              <AnimatedChipCount
-                value={customBet}
-                prefix="◉ "
-                className="font-bold"
-                duration={200}
-              />
-            </PressableButton>
-          </div>
+        <SlideUpSheet isOpen={confirmRaise} onClose={() => setConfirmRaise(false)} title="Double the stake?">
+          <p className="mb-4 text-sm text-[#C7D3CC]">
+            Pay {formatChips(raiseCost)} chips. The blind stake goes from {formatChips(currentBet)} to {formatChips(currentBet * 2)}.
+          </p>
+          <button
+            className="min-h-12 w-full rounded-xl bg-[#E8B04A] font-bold text-[#07110E]"
+            disabled={disabled || !availableActions.includes("raise") || playerChips < raiseCost}
+            onClick={() => {
+              setConfirmRaise(false);
+              onAction("raise", raiseCost);
+            }}
+          >
+            Confirm raise · {formatChips(raiseCost)}
+          </button>
         </SlideUpSheet>
 
-        {!showBetSlider && secondaryActions.length > 0 && (
+        {!confirmRaise && secondaryActions.length > 0 && (
           <div
-            className="mb-2 grid grid-cols-2 gap-2 sm:flex"
+            className="mb-2 flex gap-2"
             aria-label="More table actions"
           >
             {secondaryActions.map((action) => {
               const config = actionConfig[action];
               const Icon = config.icon;
+              const cost = action === "raise" ? raiseCost : action === "show" || action === "sideshow" ? baseBetAmount : null;
               return (
                 <motion.button
                   type="button"
@@ -359,7 +215,7 @@ export function BettingControls({
                   whileTap={{ scale: 0.98 }}
                   onClick={() => handleActionSelect(action)}
                   disabled={disabled || action === "timeout"}
-                  aria-label={`${config.label}. ${config.description}`}
+                  aria-label={`${config.label}. ${config.description}${cost ? ` · ${cost} chips` : ""}`}
                   className={cn(
                     "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8B04A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07110E]",
@@ -374,13 +230,14 @@ export function BettingControls({
                     : action === "sideshow_reject"
                       ? t("social_decline")
                       : t(`action_${action}` as any)}
+                  {cost && <span>· {formatChips(cost)}</span>}
                 </motion.button>
               );
             })}
           </div>
         )}
 
-        {!showBetSlider && (
+        {!confirmRaise && (
           <div className="flex gap-2">
             {primaryActions.map((action, index) => {
               const config = actionConfig[action];

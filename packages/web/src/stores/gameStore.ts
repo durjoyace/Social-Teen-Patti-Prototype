@@ -305,7 +305,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     set({
       serverGameState: serverState,
-      showCards: !myPlayer?.isBlind,
+      showCards: myPlayer?.cards?.length === 3 && (!myPlayer.isBlind || serverState.status === "finished"),
       myCards: myPlayer?.cards || [],
       myPlayerId: myPlayer?.id || null,
       isMyTurn: (serverState.availableActions?.length || 0) > 0,
@@ -313,7 +313,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         (a) => a !== "see_cards",
       ),
       isOnlineMode: true,
-      gameMessage: serverState.status === "finished" ? "Game Over!" : "",
+      gameMessage: "",
       // Create a compatible game state for rendering
       gameState: {
         session: {

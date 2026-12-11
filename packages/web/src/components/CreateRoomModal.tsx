@@ -192,7 +192,7 @@ export function CreateRoomModal({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 18, scale: 0.98 }}
         onKeyDown={handleDialogKeyDown}
-        className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-50 mx-auto flex max-h-[calc(100dvh-24px)] w-auto max-w-xl flex-col overflow-hidden rounded-[30px] border border-white/10 bg-[#0E1B17] text-[#F6ECD8] shadow-[0_30px_90px_rgba(0,0,0,0.55)] sm:inset-x-6 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2"
+        className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-50 mx-auto flex max-h-[calc(100dvh-24px)] w-auto max-w-xl flex-col overflow-hidden rounded-[30px] border border-white/10 bg-[#0E1B17] text-[#F6ECD8] shadow-[0_30px_90px_rgba(0,0,0,0.55)] sm:inset-x-6 sm:bottom-auto sm:top-1/2 sm:[translate:0_-50%]"
       >
         {createdRoomCode ? (
           <div className="overflow-y-auto p-6 text-center sm:p-8">

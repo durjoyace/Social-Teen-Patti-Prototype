@@ -1,0 +1,64 @@
+.club-entry {
+  height: 100%;
+  overflow: auto;
+  color: #fff7e5;
+  background: radial-gradient(ellipse at 34% 36%, #16635580, #031817bd 64%, #020e10f5), url('/materials/felt-clubhouse.webp') center / 600px;
+}
+.entry-wrap {
+  display: flex;
+  flex-direction: column;
+  max-width: 1180px;
+  margin: auto;
+  min-height: 100%;
+  padding: max(20px, env(safe-area-inset-top)) 5% max(20px, env(safe-area-inset-bottom));
+}
+.entry-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 8%;
+  padding-block: 36px;
+}
+.entry-art { text-align: center; }
+.club-emblem { width: 100%; max-width: 480px; margin: auto; filter: drop-shadow(0 18px 15px #0007); }
+.ace { filter: drop-shadow(2px 5px 5px #20110570); }
+@media (prefers-reduced-motion: no-preference) {
+  .ace { animation: ace-in .5s cubic-bezier(.16,1,.3,1) both; }
+  @keyframes ace-in { from { opacity: 0; transform: translateY(30px) rotate(-9deg); } }
+}
+.entry-art h1 { margin: 16px 0; font: bold clamp(60px,6vw,88px)/.97 'Playfair Display', Georgia, serif; letter-spacing: -.05em; }
+.entry-art em { color: #ffd182; }
+.entry-art p { margin: auto; max-width: 360px; text-wrap: balance; color: #c7dbcf; }
+.entry-actions, .practice-hand {
+  width: min(100%,450px);
+  margin: auto;
+  border: 1px solid #f3d29842;
+  border-radius: 28px;
+  background: linear-gradient(140deg,#132e29f5,#071615);
+  box-shadow: 0 24px 68px #0005, inset 0 1px #fff1;
+  padding: clamp(24px,3vw,44px);
+}
+.entry-primary, .entry-secondary {
+  width: 100%;
+  min-height: 52px;
+  font-weight: 700;
+  border-radius: 14px;
+  color: #231607;
+  background: linear-gradient(#ffda88,#ebae46);
+  box-shadow: inset 0 1px #fff8, 0 3px #8c5c20;
+}
+.entry-secondary { margin-top: 15px; color: #fff7de; background: #ffffff09; border: 1px solid #ffffff42; box-shadow: none; }
+.club-entry button:disabled { opacity: .68; cursor: not-allowed; }
+.club-entry button:enabled:hover { filter: brightness(1.12); text-decoration: underline; }
+.club-entry:has(.practice-hand) { display: flex; padding: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); }
+.practice-hand { margin: auto; padding: 12px 22px 20px; }
+@media (max-width: 1023px) {
+  .entry-grid { grid-template-columns: 1fr; gap: 20px; align-content: center; padding-block: 20px; }
+  .entry-art .club-emblem { width: min(78%, 38dvh, 360px); }
+  .entry-art h1 { font-size: clamp(34px, 10vw, 52px); margin: 8px 0; }
+  .entry-art em { white-space: nowrap; }
+  .entry-art p { font-size: 14px; }
+  .entry-actions { padding: 18px 16px 8px; }
+  .entry-actions h2 { font-size: 23px; line-height: 1.1; margin-bottom: 12px; }
+}

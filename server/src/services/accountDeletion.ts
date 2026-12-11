@@ -49,7 +49,16 @@ export async function deleteAccount(userId: string, password?: string) {
     await tx.friendship.deleteMany({
       where: { OR: [{ requesterId: userId }, { receiverId: userId }] },
     });
-    await tx.clubMember.deleteMany({ where: { userId } });
+    const owned = await tx.clubMember.findMany({
+      where: { userId, role: "OWNER", club: { inviteKey: { not: null } } },
+      select: { clubId: true },
+    });
+    const ids = owned.map((m) => m.clubId);
+    await tx.clubMember.deleteMany({
+      where: { OR: [{ userId }, { clubId: { in: ids } }] },
+    });
+    await tx.club.deleteMany({ where: { id: { in: ids } } });
+    await tx.socialDay.deleteMany({ where: { userId } });
     await tx.notification.deleteMany({ where: { userId } });
     await tx.notification.updateMany({
       where: { body: { contains: account.username } },
@@ -81,6 +90,7 @@ export async function deleteAccount(userId: string, password?: string) {
         googleId: null,
         avatarUrl: null,
         equippedItems: {},
+        felt: "classic",
         referralCode: null,
         adultConfirmedAt: null,
         isGuest: true,

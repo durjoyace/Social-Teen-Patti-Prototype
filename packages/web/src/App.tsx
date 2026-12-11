@@ -11,7 +11,7 @@ import { AnimatePresence, MotionConfig } from "framer-motion";
 import { SmoothPageTransition } from "./components/PolishTouches";
 
 // ─── Pages ─────────────────────────────────────────────────────────────────
-import { SplashScreen } from "./pages/SplashScreen";
+
 import { LoginScreen } from "./pages/LoginScreen";
 import { LobbyScreen } from "./pages/LobbyScreen";
 
@@ -88,7 +88,7 @@ export function App() {
   const [referralAttribution] = useState(() => captureReferralAttribution());
   // Screen state
   const [currentScreen, setCurrentScreen] = useState<Screen>("splash");
-  const [splashAnimationComplete, setSplashAnimationComplete] = useState(false);
+
   const [sessionReady, setSessionReady] = useState(false);
   // Modal state
   const [showCreateRoom, setShowCreateRoom] = useState(false);
@@ -139,17 +139,17 @@ export function App() {
   }, [isAuthenticated, refreshProfile]);
 
   useEffect(() => {
-    if (!splashAnimationComplete || !sessionReady || currentScreen !== "splash")
+    if (!sessionReady || currentScreen !== "splash")
       return;
     if (!isAuthenticated) setCurrentScreen("login");
-    else if (!hasSeenOnboarding) setCurrentScreen("onboarding");
+    else if (!hasSeenOnboarding && !getPendingRoomCode()) setCurrentScreen("onboarding");
     else setCurrentScreen("home");
   }, [
     currentScreen,
     hasSeenOnboarding,
     isAuthenticated,
     sessionReady,
-    splashAnimationComplete,
+
   ]);
 
   useEffect(() => {
@@ -281,12 +281,8 @@ export function App() {
 
   // ─── Screen Handlers ─────────────────────────────────────────────────
 
-  const handleSplashComplete = () => {
-    setSplashAnimationComplete(true);
-  };
-
   const handleLoginComplete = () => {
-    if (!hasSeenOnboarding) {
+    if (!hasSeenOnboarding && !getPendingRoomCode()) {
       setCurrentScreen("onboarding");
     } else {
       setCurrentScreen("home");
@@ -407,16 +403,13 @@ export function App() {
   const renderScreen = () => {
     switch (currentScreen) {
       case "splash":
-        return <SplashScreen onComplete={handleSplashComplete} />;
+        return <div role="status" className="grid h-full place-items-center text-[#E8B04A]">Opening the clubhouse…</div>;
 
       case "login":
         return (
           <LoginScreen
             onComplete={handleLoginComplete}
-            onGuestPlay={() => {
-              if (!hasSeenOnboarding) setCurrentScreen("onboarding");
-              else setCurrentScreen("home");
-            }}
+            onGuestPlay={handleLoginComplete}
           />
         );
 

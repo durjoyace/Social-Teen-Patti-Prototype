@@ -2,7 +2,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { MotionConfig } from "framer-motion";
-import { App } from "../src/App";
+
 import { EnhancedGameTable } from "../src/components/EnhancedGameTable";
 import { LobbyScreen } from "../src/pages/LobbyScreen";
 import { useGameStore } from "../src/stores/gameStore";
@@ -20,6 +20,14 @@ const configuredApi = import.meta.env.VITE_API_URL;
 if (configuredApi && !["localhost", "127.0.0.1"].includes(new URL(configuredApi).hostname)) {
   throw new Error("Motion review requires a local API; production accounts must not be used");
 }
+// Fixture players and sound settings must never replace the real session.
+const fixtureStorage = {
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
+};
+useAuthStore.persist.setOptions({ storage: fixtureStorage });
+useUIStore.persist.setOptions({ storage: fixtureStorage });
 useUIStore.setState({
   soundEnabled: false,
   musicEnabled: false,
@@ -39,6 +47,9 @@ function showHand(revealed = false, finished = false) {
     [
       { userId: "review-you", username: "You", chips: 5000 },
       { userId: "review-friend", username: "Maya", chips: 5000 },
+      ...Array.from({length: Math.min(7, Number(params.get("players")) - 2)}, (_, i) => ({
+        userId: `review-${i}`, username: `Seat ${i+3}`, chips: 5000,
+      })),
     ],
     50,
   );
@@ -49,7 +60,7 @@ function showHand(revealed = false, finished = false) {
     p.isTurn = i === 0 && !finished;
     p.isDealer = i === 1;
     p.isBlind = !revealed;
-    p.user = { username: i === 0 ? "You" : "Maya" } as any;
+    p.user = { username: i === 0 ? "You" : i === 1 ? "Maya" : `Seat ${i+1}` } as any;
     p.cards =
       i === 0
         ? ([
@@ -65,7 +76,8 @@ function showHand(revealed = false, finished = false) {
     });
   game.currentPlayerIndex = 0;
   game.isGameOver = finished;
-  game.winners = finished ? ["review-player-0"] : [];
+  const split = params.has("split");
+  game.winners = finished ? (split ? ["review-player-0", "review-player-1"] : ["review-player-0"]) : [];
   useGameStore.setState({
     gameState: game,
     myPlayerId: "review-player-0",
@@ -83,7 +95,7 @@ function showHand(revealed = false, finished = false) {
       status: finished ? "finished" : "playing",
       version: revealed ? 2 : 1,
       sessionId: "review-hand",
-      payouts: { "review-player-0": "100" },
+      payouts: split ? { "review-player-0": "50", "review-player-1": "50" } : { "review-player-0": "100" },
     } as any,
     gameMessage: finished ? "Hand complete" : "Your turn",
     currentRoom: null,
@@ -153,14 +165,6 @@ function Review() {
               color: "white",
             }}
           >
-            <button
-              onClick={async () => {
-                await useAuthStore.getState().loginAsGuest();
-                setScene("live");
-              }}
-            >
-              Live local app
-            </button>
             {["lobby", "blind", "revealed", "winner"].map((s) => (
               <button
                 key={s}
@@ -206,9 +210,7 @@ function Review() {
             </label>
           </nav>
         )}
-        {scene === "live" ? (
-          <App />
-        ) : scene === "lobby" ? (
+        {scene === "lobby" ? (
           <LobbyScreen
             onJoinGame={async () => {}}
             onCreateGame={() => {

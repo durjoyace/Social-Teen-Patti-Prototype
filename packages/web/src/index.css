@@ -1365,3 +1365,34 @@
     aspect-ratio: 1.4 !important;
   }
 }
+
+.club-table-shell[data-active-table="false"] .club-emblem { width: min(85%, 300px); margin-bottom: 12px; }
+.club-table-shell[data-active-table="false"] .club-table-title { font-size: clamp(2rem, 4vw, 3.5rem); }
+.club-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #edd19766;
+  border-radius: 12px;
+  background: #071913ce;
+  color: #ffe6b9;
+  font-size: 14px;
+  font-weight: 600;
+}
+.club-shortcut:hover { background: #23493b; }
+@media (max-width: 767px) {
+  .club-table-shell[data-active-table="false"] { min-height: 508px; }
+  .club-table-shell[data-active-table="false"] .club-table-center { top: 51%; width: 98%; }
+  .club-table-shell[data-active-table="false"] .club-emblem { width: 68%; }
+}
+[data-compact-seat="true"] { zoom: .82; }
+[data-compact-seat="true"] { width: 86px; }
+.club-table-shell .club-emblem { margin-inline: auto; filter: drop-shadow(0 10px 12px #0007); }
+@media (max-width: 1023px) {
+  .club-table-shell[data-active-table="false"] + .table-utility-rail { display: none; }
+}
+@media (max-width: 360px) {
+  .club-shortcut { font-size: 12px; padding-inline: 8px; }
+}

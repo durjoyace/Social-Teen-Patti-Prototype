@@ -28,7 +28,7 @@ import { PremiumCard, PremiumCardFan } from "./PremiumCard";
 import { CharacterAvatar } from "./AvatarSystem";
 import { PotGlow, TurnPulse } from "./GameJuice";
 import { cn } from "../utils/cn";
-import { ActionType, GamePlayer } from "../types";
+import { ActionType, GamePlayer, HandRank } from "../types";
 import { evaluateHand, getHandRankName } from "../game/handRanking";
 import { premiumSounds } from "../services/premiumSounds";
 import { AnimatedChipCount, ParallaxBackground } from "./PolishTouches";
@@ -69,7 +69,17 @@ interface SeatPosition {
 }
 
 function getSeatPositions(playerCount: number): SeatPosition[] {
-  // Hand-tuned positions for each player count
+  // Keep the lower half clear for the local hand on larger tables.
+  if (playerCount >= 3) {
+    const columns = playerCount <= 4 ? playerCount - 1 : Math.ceil((playerCount - 1) / 2);
+    return Array.from({ length: playerCount }, (_, i) => ({
+      top: i === 0 ? "78%" : playerCount <= 4 ? "10%" : i <= columns ? "-8%" : "19%",
+      left: i === 0 ? "15%" : `${(((i - 1) % columns) + .5) * 100 / columns}%`,
+      cardSide: "below",
+      betOffset: { top: "0", left: "0" },
+    }));
+  }
+  // Hand-tuned positions for smaller tables
   if (playerCount === 2) {
     return [
       {
@@ -86,129 +96,7 @@ function getSeatPositions(playerCount: number): SeatPosition[] {
       },
     ];
   }
-  if (playerCount === 3) {
-    return [
-      {
-        top: "82%",
-        left: "50%",
-        cardSide: "above",
-        betOffset: { top: "-30%", left: "0" },
-      },
-      {
-        top: "25%",
-        left: "12%",
-        cardSide: "right",
-        betOffset: { top: "10%", left: "30%" },
-      },
-      {
-        top: "25%",
-        left: "88%",
-        cardSide: "left",
-        betOffset: { top: "10%", left: "-30%" },
-      },
-    ];
-  }
-  if (playerCount === 4) {
-    return [
-      {
-        top: "82%",
-        left: "50%",
-        cardSide: "above",
-        betOffset: { top: "-28%", left: "0" },
-      },
-      {
-        top: "50%",
-        left: "8%",
-        cardSide: "right",
-        betOffset: { top: "-5%", left: "25%" },
-      },
-      {
-        top: "8%",
-        left: "50%",
-        cardSide: "below",
-        betOffset: { top: "28%", left: "0" },
-      },
-      {
-        top: "50%",
-        left: "92%",
-        cardSide: "left",
-        betOffset: { top: "-5%", left: "-25%" },
-      },
-    ];
-  }
-  if (playerCount === 5) {
-    return [
-      {
-        top: "85%",
-        left: "50%",
-        cardSide: "above",
-        betOffset: { top: "-25%", left: "0" },
-      },
-      {
-        top: "60%",
-        left: "6%",
-        cardSide: "right",
-        betOffset: { top: "-10%", left: "22%" },
-      },
-      {
-        top: "12%",
-        left: "22%",
-        cardSide: "below",
-        betOffset: { top: "25%", left: "10%" },
-      },
-      {
-        top: "12%",
-        left: "78%",
-        cardSide: "below",
-        betOffset: { top: "25%", left: "-10%" },
-      },
-      {
-        top: "60%",
-        left: "94%",
-        cardSide: "left",
-        betOffset: { top: "-10%", left: "-22%" },
-      },
-    ];
-  }
-  // 6 players
-  return [
-    {
-      top: "85%",
-      left: "50%",
-      cardSide: "above",
-      betOffset: { top: "-22%", left: "0" },
-    },
-    {
-      top: "65%",
-      left: "6%",
-      cardSide: "right",
-      betOffset: { top: "-10%", left: "20%" },
-    },
-    {
-      top: "20%",
-      left: "10%",
-      cardSide: "right",
-      betOffset: { top: "10%", left: "20%" },
-    },
-    {
-      top: "8%",
-      left: "50%",
-      cardSide: "below",
-      betOffset: { top: "22%", left: "0" },
-    },
-    {
-      top: "20%",
-      left: "90%",
-      cardSide: "left",
-      betOffset: { top: "10%", left: "-20%" },
-    },
-    {
-      top: "65%",
-      left: "94%",
-      cardSide: "left",
-      betOffset: { top: "-10%", left: "-20%" },
-    },
-  ];
+  return [];
 }
 
 function getPlayerDisplayName(
@@ -263,7 +151,8 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
   const [winner, setWinner] = useState<{
     name: string;
     amount: number;
-    handRank: any;
+    handRank?: HandRank;
+    split?: string;
   } | null>(null);
   const timeoutSubmittedRef = useRef(false);
 
@@ -320,17 +209,22 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
   // Win detection
   useEffect(() => {
     if (gameState?.isGameOver && gameState.winners.length > 0) {
-      const wp = gameState.session.players.find((p) =>
+      const winners = gameState.session.players.filter((p) =>
         gameState.winners.includes(p.id),
       );
+      const wp = winners[0];
       if (wp) {
-        const hand = wp.cards ? evaluateHand(wp.cards) : null;
+        const payout = (p: GamePlayer) => Number(serverGameState?.payouts[p.id] || 0);
+        const name = (p: GamePlayer) => getPlayerDisplayName(p, p.id === myPlayerId);
         setWinner({
-          name: getPlayerDisplayName(wp, wp.userId === user?.id),
-          amount: Number(serverGameState?.payouts[wp.id] || 0),
-          handRank: hand?.rank,
+          name: name(wp),
+          amount: winners.reduce((sum, p) => sum + payout(p), 0),
+          split: winners.length > 1
+            ? winners.map(p => `${name(p)} +${payout(p)}`).join(" · ")
+            : undefined,
+          handRank: wp.cards?.length === 3 ? evaluateHand(wp.cards).rank : undefined,
         });
-        if (wp.userId === user?.id) {
+        if (gameState.winners.includes(myPlayerId || "")) {
           onWin();
           // Tiered win sound based on pot size
           if (gameState.session.pot >= 10000) premiumSounds.play("win_jackpot");
@@ -343,18 +237,14 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
         const revealTimers = gameState.session.players.map((_, i) =>
           window.setTimeout(() => premiumSounds.play("card_flip"), i * 200),
         );
-        const celebrationTimer = window.setTimeout(
-          () => setShowWinCelebration(true),
-          reduced ? 0 : 400,
-        );
+        setShowWinCelebration(true);
         return () => {
           revealTimers.forEach((timer) => window.clearTimeout(timer));
-          window.clearTimeout(celebrationTimer);
         };
       }
     }
     return undefined;
-  }, [gameState?.isGameOver]);
+  }, [gameState?.isGameOver, gameState?.session.id]);
 
   const handleAction = useCallback(
     (action: ActionType, amount?: number) => {
@@ -554,7 +444,7 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
           <div className="absolute inset-[6px] rounded-[50%] border-[2px] border-[#E8B04A]/40" />
 
           {/* Felt surface */}
-          <div className="absolute inset-[10px] rounded-[50%] bg-[#163E2D] shadow-[inset_0_0_60px_rgba(0,0,0,0.5)]">
+          <div data-felt={user?.felt} className="absolute inset-[10px] rounded-[50%] bg-[#163E2D] shadow-[inset_0_0_60px_rgba(0,0,0,0.5)]">
             {/* Felt texture */}
             <div
               className="absolute inset-0 rounded-[50%] opacity-[0.08]"
@@ -633,24 +523,6 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
                 : ""}
             </div>
           )}
-          {/* ─── Game Status Messages ────────────────────────────────── */}
-          <AnimatePresence>
-            {gameMessage && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="absolute top-[62%] left-1/2 -translate-x-1/2 z-20"
-              >
-                <div className="px-4 py-1.5 rounded-full bg-black/60 backdrop-blur-sm border border-white/10">
-                  <span className="text-xs font-medium text-[#E8B04A]">
-                    {gameMessage}
-                  </span>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           {/* ─── Players Around Table ────────────────────────────────── */}
           {orderedPlayers.map((player, index) => {
             const seat = seatPositions[index];
@@ -665,6 +537,7 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
               <motion.div
                 key={player.id}
                 data-self-seat={isMe}
+                data-compact-seat={orderedPlayers.length >= 3}
                 className="absolute -translate-x-1/2 -translate-y-1/2 z-10"
                 style={{
                   top: seat.top,
@@ -684,7 +557,7 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
                 }}
               >
                 {/* Player cards — premium design */}
-                {isActive && player.cards && !isMe && (
+                {isActive && !isMe && (orderedPlayers.length < 5 || (gameState.isGameOver && player.cards?.length === 3)) && (
                   <div
                     className={cn(
                       "absolute flex gap-0.5",
@@ -698,7 +571,7 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
                         "top-1/2 -translate-y-1/2 -right-16",
                     )}
                   >
-                    {(player.cards.length
+                    {(player.cards?.length
                       ? player.cards
                       : [undefined, undefined, undefined]
                     ).map((card, ci) => (
@@ -714,8 +587,8 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
                       >
                         <PremiumCard
                           card={card}
-                          hidden={!showCards && !gameState.isGameOver}
-                          size="sm"
+                          hidden={!card || !gameState.isGameOver}
+                          size={orderedPlayers.length >= 3 ? "xs" : "sm"}
                         />
                       </motion.div>
                     ))}
@@ -723,13 +596,13 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
                 )}
 
                 {/* Bet amount (toward center) */}
-                {player.currentBet > 0 && (
+                {orderedPlayers.length === 2 && player.currentBet > 0 && (
                   <motion.div
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     className="absolute z-[5]"
                     style={{
-                      top: seat.betOffset.top,
+                      top: orderedPlayers.length === 2 && !isMe ? "-34%" : seat.betOffset.top,
                       left: seat.betOffset.left,
                     }}
                   >
@@ -901,7 +774,7 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
             transition={{ type: "spring", damping: 20 }}
             className={cn(
               "absolute left-1/2 z-40 flex flex-col items-center",
-              isMyTurn && !gameState.isGameOver
+              gameState.isGameOver ? "bottom-[104px]" : isMyTurn
                 ? "bottom-[260px]"
                 : "bottom-[60px]",
             )}
@@ -976,11 +849,6 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
         <BettingControls
           availableActions={availableActions}
           currentBet={session.currentBet}
-          minBet={session.bootAmount}
-          maxBet={
-            (myPlayer?.isBlind ? session.currentBet : session.currentBet * 2) *
-            2
-          }
           isBlind={myPlayer?.isBlind ?? true}
           playerChips={myPlayer?.chipsInPlay || 0}
           pot={session.pot}
@@ -1067,7 +935,8 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="fixed bottom-[calc(env(safe-area-inset-bottom)+2rem)] left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2"
+          style={{ x: "-50%" }}
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-1/2 z-50 flex w-[94%] max-w-sm items-center justify-center gap-2 rounded-2xl bg-[#081813] p-2"
         >
           <button
             type="button"
@@ -1094,7 +963,7 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
           <button
             type="button"
             onClick={onLeave}
-            className="rounded-2xl bg-[#E8B04A] px-8 py-3 font-bold text-[#171006] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF9ED]"
+            className="rounded-2xl px-3 py-3 text-sm font-semibold text-[#ffdc98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF9ED]"
           >
             Return to lobby
           </button>
@@ -1111,6 +980,7 @@ export function EnhancedGameTable({ onLeave }: EnhancedGameTableProps) {
         <WinnerCelebration
           isVisible={showWinCelebration}
           winnerName={winner.name}
+          split={winner.split}
           amount={winner.amount}
           handRank={winner.handRank}
           onClose={() => {

@@ -19,7 +19,23 @@ interface ApiResponse<T = unknown> {
   details?: unknown;
 }
 
+export type Night = { day:number; time:string; zone:string };
+export type Circle = {id:string; name:string; members:string[]; owner:boolean; key?:string; night:Night|null; code:string|null};
+export type Social = {hands:number;days:number;recent:string[];circles:Circle[]};
+export type CircleAction =
+  | {action:"create";name:string}
+  | {action:"join";key:string}
+  | {action:"rotate"|"leave";id:string}
+  | {action:"felt";felt:"classic"|"plum"|"lagoon"}
+  | {action:"publish";id:string;code:string|null}
+  | {action:"schedule";id:string;night:Night|null};
+
 class ApiClient {
+  getSocial() {return this.request<Social>("/circles");}
+  changeCircle(input:CircleAction) {
+    return this.request<{success:true}>("/circles",{method:"POST",body:JSON.stringify(input)});
+  }
+
   private token: string | null = null;
   private refreshing: Promise<boolean> | null = null;
   private refreshToken: string | null = null;

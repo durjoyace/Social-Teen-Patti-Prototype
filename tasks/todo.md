@@ -81,3 +81,22 @@
 - [x] Extend CI to validate the production container and mobile release configuration.
 - [x] Run the complete verification suite, review the production diff, and open a merge-ready PR.
 - [ ] Configure Railway/PostgreSQL/Sentry/Mixpanel/Expo only after the required account or billing confirmations.
+
+## December 11 product review
+- [x] Trace entry, lobby and play flows and reproduce issues.
+- [x] Improve first impressions and shorten the path to a table with local guided practice.
+- [x] Repair table and review-state behavior.
+- [x] Build and exercise desktop and mobile layouts.
+
+Web verification on December 11
+- TypeScript and Vite production build passed. Mixpanel still exceeds the 400 kB chunk warning threshold.
+- Five shared tests passed. Local Chrome at 390×844 and 1440×900 exercised invite display, age controls, two practice hands, replay, pack and opening sign-in.
+- Local motion review fixtures exercised raise confirmation, nine seats, next-hand controls, individual and split payouts, and unchanged browser storage. Reproduce via /motion-review.html?scene=revealed&players=9 and /motion-review.html?scene=winner&split=1 on the dev server.
+- Live multiplayer, production deployment and native clients were outside this verification pass.
+
+## Social play and retention
+- [x] Audit data, identity, deployment and multiplayer paths.
+- [x] Implement shared private groups and recurring game nights.
+- [x] Add verified progression, personalization and retention measurement.
+- [x] Exercise real clients through join, play, reconnect and replay.
+- [ ] Verify release status and record limits.

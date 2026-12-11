@@ -57,6 +57,7 @@ export type VipTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM" | "DIAMOND";
 
 // Player Types
 export interface User {
+  felt?: "classic" | "plum" | "lagoon";
   equippedItems?: Record<string, string>;
   id: string;
   username: string;

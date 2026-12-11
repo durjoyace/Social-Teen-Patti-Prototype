@@ -85,7 +85,7 @@ async function deleteGuest(guest) {
   });
 }
 
-const result = { health: false, ready: false, web: !webUrl, auth: !mutating, socket: !mutating, game: !mutating, replay: !mutating, balances: !mutating, referral: !mutating, cleanup: !mutating };
+const result = { health: false, ready: false, web: null, auth: null, socket: null, game: null, reconnect: null, replay: null, balances: null, referral: null, cleanup: null };
 const health = await request('/health');
 if (health.status !== 'ok') throw new Error('Health response is not ok');
 result.health = true;
@@ -153,6 +153,17 @@ if (mutating) {
         const state = states.get(client);
         if (state.players.some(player => player.cards?.length)) throw new Error('Blind cards leaked');
       }
+      if (hand === 0) {
+        const viewer = states.get(inviteeSocket).viewerPlayerId;
+        inviteeSocket.disconnect();
+        inviteeSocket = await connectSocket(invitee.token);
+        clients[1] = inviteeSocket;
+        await waitFor(() => states.get(inviteeSocket)?.sessionId === previousHand, 'restored hand');
+        const restored = states.get(inviteeSocket);
+        if (restored.viewerPlayerId !== viewer || restored.version !== initial.version)
+          throw new Error('Reconnected seat or version changed');
+        result.reconnect = true;
+      }
       const currentId = initial.players[initial.currentPlayerIndex].id;
       const actor = clients.find(client => states.get(client).viewerPlayerId === currentId);
       const see = { action: 'see_cards', sessionId: previousHand, expectedVersion: initial.version, commandId: commandId() };
@@ -160,6 +171,9 @@ if (mutating) {
       await waitFor(() => clients.every(client => states.get(client)?.version > initial.version), 'accepted card reveal');
       const revealed = states.get(actor);
       if (revealed.players.find(player => player.id === currentId)?.cards?.length !== 3) throw new Error('See Cards did not reveal the hand');
+      const observer = clients.find(client => client !== actor);
+      if (states.get(observer).players.some(player => player.cards?.length))
+        throw new Error('Private reveal visible to observer');
       const pack = { action: 'pack', sessionId: previousHand, expectedVersion: revealed.version, commandId: commandId() };
       await accepted(actor, 'game:action', pack);
       await accepted(actor, 'game:action', pack);

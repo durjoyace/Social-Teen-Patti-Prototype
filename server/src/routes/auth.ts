@@ -411,6 +411,7 @@ function serializeUser(user: any) {
     email: user.email,
     phone: user.phone,
     avatarUrl: user.avatarUrl,
+    felt: user.felt,
     equippedItems: user.equippedItems,
     isGuest: user.isGuest,
     chips: user.chips.toString(),

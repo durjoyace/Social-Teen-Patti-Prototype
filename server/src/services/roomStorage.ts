@@ -68,7 +68,7 @@ export class PostgresRoomStorage implements RoomStorage {
         !(await tx.handSettlement.findUnique({ where: { id: game.sessionId } }))
       ) {
         const humans = game.players.filter((p) => !p.isBot);
-        await tx.handSettlement.create({
+        const settlement = await tx.handSettlement.create({
           data: {
             id: game.sessionId,
             roomId: room.id,
@@ -76,7 +76,14 @@ export class PostgresRoomStorage implements RoomStorage {
             participants: humans.map((p) => p.odic),
           },
         });
+        // Same transaction and idempotency boundary as the chip settlement.
+        const day = new Date(settlement.createdAt.toISOString().slice(0, 10));
         for (const player of humans) {
+          if (humans.length >= 2) await tx.socialDay.upsert({
+            where: { userId_day: { userId: player.odic, day } },
+            create: { userId: player.odic, day },
+            update: { hands: { increment: 1 } },
+          });
           const reservation = await tx.tableReservation.findUniqueOrThrow({
             where: { userId: player.odic },
           });

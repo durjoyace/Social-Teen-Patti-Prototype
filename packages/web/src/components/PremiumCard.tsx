@@ -1001,12 +1001,19 @@ export function PremiumCard({
         perspective: 800,
       }}
     >
+      {reduced ? (
+        <div className="absolute inset-0 shadow-md" style={{ borderRadius: dims.borderRadius }}>
+          {hidden || !card
+            ? <CardBackDesign width={dims.w} height={dims.h} patternId={patternId} />
+            : <CardFaceDesign card={card} dims={dims} />}
+        </div>
+      ) : (
       <motion.div
         className="relative w-full h-full"
         initial={false}
-        animate={{ rotateY: !reduced && hidden ? 180 : 0 }}
+        animate={{ rotateY: hidden ? 180 : 0 }}
         transition={{
-          duration: reduced ? 0 : motionTiming.reveal,
+          duration: motionTiming.reveal,
           ease: motionTiming.ease,
         }}
         style={{ transformStyle: "preserve-3d" }}
@@ -1016,7 +1023,6 @@ export function PremiumCard({
           className="absolute inset-0"
           style={{
             backfaceVisibility: "hidden",
-            visibility: reduced ? (hidden ? "hidden" : "visible") : undefined,
             borderRadius: dims.borderRadius,
             boxShadow: "0 2px 8px rgba(0,0,0,0.18), 0 1px 3px rgba(0,0,0,0.12)",
           }}
@@ -1039,8 +1045,7 @@ export function PremiumCard({
           className="absolute inset-0"
           style={{
             backfaceVisibility: "hidden",
-            visibility: reduced ? (hidden ? "visible" : "hidden") : undefined,
-            transform: reduced ? "none" : "rotateY(180deg)",
+            transform: "rotateY(180deg)",
             borderRadius: dims.borderRadius,
             boxShadow: "0 2px 8px rgba(0,0,0,0.22), 0 1px 3px rgba(0,0,0,0.15)",
           }}
@@ -1052,6 +1057,7 @@ export function PremiumCard({
           />
         </div>
       </motion.div>
+      )}
     </motion.div>
   );
 }

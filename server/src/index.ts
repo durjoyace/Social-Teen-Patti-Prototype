@@ -1,3 +1,4 @@
+import { circlesRouter } from "./routes/circles.js";
 import express from "express";
 import { createServer } from "node:http";
 import { Server } from "socket.io";
@@ -97,6 +98,8 @@ app.use(
   rateLimit({ windowMs: 60_000, max: 20, name: "auth" }),
   authRouter,
 );
+export const roomManager = setupSocketHandlers(io);
+app.use("/api/circles", circlesRouter(roomManager));
 app.use("/api/users", usersRouter);
 app.use("/api/payments", paymentsRouter);
 app.use(
@@ -130,9 +133,7 @@ app.use(
   },
 );
 
-// ─── Socket Handlers ───────────────────────────────────────────────────────
 
-export const roomManager = setupSocketHandlers(io);
 
 // ─── Server Start ──────────────────────────────────────────────────────────
 

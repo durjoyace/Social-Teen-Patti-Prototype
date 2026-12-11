@@ -176,6 +176,7 @@ export function Fireworks({ isActive }: { isActive: boolean }) {
 // Winner celebration overlay
 interface WinnerCelebrationProps {
   isVisible: boolean;
+  split?: string;
   winnerName: string;
   amount: number;
   handRank?: HandRank;
@@ -184,6 +185,7 @@ interface WinnerCelebrationProps {
 
 export function WinnerCelebration({
   isVisible,
+  split,
   winnerName,
   amount,
   handRank,
@@ -238,12 +240,12 @@ export function WinnerCelebration({
               id="hand-winner-title"
               className="text-2xl font-semibold text-[#FFFBEA]"
             >
-              {winnerName} won
+              {split ? "Split pot" : `${winnerName} won`}
             </h2>
             <p className="mt-2 text-sm text-[#C7D3CC]">
-              {handRank
+              {split || (handRank
                 ? getHandRankName(handRank)
-                : "Won without showing cards"}
+                : "Won without showing cards")}
             </p>
             <p className="my-6 text-3xl font-bold tabular-nums text-[#E8B04A]">
               ◉ {formatChips(amount)}

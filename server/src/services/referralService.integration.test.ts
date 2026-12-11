@@ -47,6 +47,8 @@ async function cleanDatabase() {
   await prisma.gift.deleteMany();
   await prisma.friendship.deleteMany();
   await prisma.clubMember.deleteMany();
+  await prisma.club.deleteMany();
+  await prisma.socialDay.deleteMany();
   await prisma.beliTransaction.deleteMany();
   await prisma.rewardEntitlement.deleteMany();
   await prisma.referralShare.deleteMany();
@@ -421,9 +423,8 @@ test(
     await cleanDatabase();
     const { app, httpServer, roomManager } = await import("../index.js");
     const { io: connect } = await import("socket.io-client");
-    const { requestAck } = await import(
-      "../../../packages/shared/src/rules/protocol.js"
-    );
+    const { requestAck } =
+      await import("../../../packages/shared/src/rules/protocol.js");
     await roomManager.initialize();
     await new Promise<void>((resolve) =>
       httpServer.listen(0, "127.0.0.1", resolve),
@@ -433,7 +434,7 @@ test(
     const clients: ReturnType<typeof connect>[] = [];
     const states = new Map<string, any>();
     try {
-      const accounts = [];
+      const accounts: { token: string; user: { id: string } }[] = [];
       for (const username of ["journey_host", "journey_friend"]) {
         const response = await fetch(`${url}/api/auth/guest`, {
           method: "POST",
@@ -492,6 +493,65 @@ test(
         buyIn: 5000,
       });
       assert.equal(created.success, true);
+      const circleRequest = async (
+        who: number,
+        input?: object,
+        expected = 200,
+      ) => {
+        const response = await fetch(url + "/api/circles", {
+          method: input ? "POST" : "GET",
+          headers: {
+            Authorization: "Bearer " + accounts[who].token,
+            "Content-Type": "application/json",
+          },
+          body: input ? JSON.stringify(input) : undefined,
+        });
+        assert.equal(response.status, expected);
+        return (await response.json()) as {
+          circles: {
+            key?: string;
+            id: string;
+            code: string | null;
+            night: unknown;
+          }[];
+          days: number;
+          hands: number;
+        };
+      };
+      await circleRequest(0, { action: "create", name: "Journey circle" });
+      const circle = (await circleRequest(0)).circles[0];
+      const id = circle.id;
+      assert.deepEqual((await circleRequest(1)).circles, []);
+      await circleRequest(0, { action: "rotate", id });
+      await circleRequest(1, { action: "join", key: circle.key }, 400);
+      const key = (await circleRequest(0)).circles[0].key;
+      await circleRequest(1, { action: "join", key });
+      const night = { day: 0, time: "19:30", zone: "America/New_York" };
+      await circleRequest(1, { action: "schedule", id, night }, 400);
+      await circleRequest(
+        0,
+        { action: "schedule", id, night: { ...night, zone: "Bad/Timezone" } },
+        400,
+      );
+      await circleRequest(0, { action: "schedule", id, night });
+      await circleRequest(0, {
+        action: "publish",
+        id,
+        code: created.room.roomCode,
+      });
+      const invited = (await circleRequest(1)).circles[0];
+      assert.equal(invited.key, undefined);
+      assert.equal(invited.code, created.room.roomCode);
+      assert.deepEqual(invited.night, night);
+      await circleRequest(1, { action: "felt", felt: "lagoon" });
+      assert.equal(
+        (
+          await prisma.user.findUniqueOrThrow({
+            where: { id: accounts[1].user.id },
+          })
+        ).felt,
+        "lagoon",
+      );
       assert.equal(
         (
           await requestAck<any>(clients[1], "room:join_by_code", {
@@ -550,6 +610,9 @@ test(
         true,
       );
       assert.equal(await prisma.handSettlement.count(), 1);
+      const score = await circleRequest(1);
+      assert.equal(score.days, 1);
+      assert.equal(score.hands, 1);
       assert.equal(states.get(accounts[0].user.id).status, "finished");
       await requestAck(clients[0], "room:ready", { ready: true });
       await requestAck(clients[1], "room:ready", { ready: true });
@@ -560,6 +623,11 @@ test(
       await requestAck(clients[0], "room:leave");
       await requestAck(clients[1], "room:leave");
       assert.equal(await prisma.tableReservation.count(), 0);
+      assert.equal((await circleRequest(1)).circles[0].code, null);
+      await circleRequest(1, { action: "leave", id });
+      assert.deepEqual((await circleRequest(1)).circles, []);
+      await circleRequest(0, { action: "leave", id });
+      assert.equal(await prisma.club.count(), 0);
       assert.equal(await prisma.runtimeRoom.count(), 0);
       const total = await prisma.user.aggregate({ _sum: { chips: true } });
       assert.equal(total._sum.chips, 20000n);
@@ -656,6 +724,11 @@ test(
         );
       }
       assert.equal(await prisma.handSettlement.count(), 12);
+      assert.equal(
+        (await prisma.socialDay.aggregate({ _sum: { hands: true } }))._sum
+          .hands,
+        24,
+      );
       await Promise.all(users.map((u) => manager.leaveRoom(u.id)));
       assert.equal(
         (await prisma.user.aggregate({ _sum: { chips: true } }))._sum.chips,
