@@ -111,6 +111,12 @@ Release b175029 on December 11
 ## Reminders, mobile release and capacity
 - [x] Inspect scheduling, native distribution settings and multiplayer constraints.
 - [x] Implement opt-in reminders and validate rescheduling and cancellation.
-- [ ] Prepare iOS and Android release builds and check signing readiness.
-- [ ] Run isolated multiplayer load tests, address bottlenecks and report limits.
-- [ ] Verify release artifacts and deployment status.
+- [x] Prepare iOS and Android production bundles and identify signing requirements.
+- [x] Run isolated multiplayer load tests, address bottlenecks and report limits.
+- [x] Verify release artifacts and deployment status.
+
+### December 11 verification
+- Deployed d0cceac to Vercel and Railway. Public readiness returned that version. Live desktop and mobile-browser guests joined a circle, played two hands and verified progress. Both guest deletions returned 200. Separate production smoke passed reconnect, replay, balances, referral and cleanup.
+- Production worker registration, reminder status, synthetic token registration, cancellation and calendar alarm passed. Scheduled dispatch used a fake transport in tests. Physical push delivery remains unverified.
+- Both native projects generated. Production Hermes exports and all 20 Expo Doctor checks passed. EAS belongs to durjoyace1. Store release remains held for signing, physical device testing, push credentials, link association and the mobile-only audit (4 high and 12 moderate findings). Web and server dependency gates passed.
+- See docs/multiplayer-load-d0cceac.json for five isolated bursts. Across 840 hands, 6,160 commands completed with no failures or turn timeouts. At 160 clients, action p95 varied from 1.23 to 6.57 seconds. The first series shared the host with a memory-intensive dependency audit. Earlier code also experienced 15 table setup failures at 40 simultaneous tables. Local results do not establish production capacity.
