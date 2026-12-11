@@ -99,4 +99,11 @@ Web verification on December 11
 - [x] Implement shared private groups and recurring game nights.
 - [x] Add verified progression, personalization and retention measurement.
 - [x] Exercise real clients through join, play, reconnect and replay.
-- [ ] Verify release status and record limits.
+- [x] Verify release status and record limits.
+
+Release b175029 on December 11
+- Railway readiness returned b175029. Vercel deployment dpl_EMqyLkz1kknM4i1iV6NXAPo3v9mQ matched the same Git SHA for the public site and protected team alias.
+- Two independent production Chrome sessions at 1440×900 and 390×844 created and joined a circle, verified the weekly schedule and calendar recurrence, reloaded a felt choice, shared a table, played twice and recorded two hands on one UTC day. Both temporary guest deletions returned HTTP 200.
+- A separate live two-guest test verified reconnect, private reveals, duplicate commands, replay, referral attribution and chip conservation. Both accounts were anonymized.
+- Local checks passed with 25 server tests, server and web TypeScript, production builds and the cohort query against synthetic fixtures. The web build still warns about main and analytics chunk sizes.
+- Production retention rates and sustained capacity are unmeasured. Calendar events are static imports. Hosts open tables manually. No native app deployment.
