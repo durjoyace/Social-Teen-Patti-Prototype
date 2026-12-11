@@ -132,3 +132,10 @@ Release b175029 on December 11
 - Direct user row locks and ordered command queues resolved the transaction conflicts observed in the first local 10-table run. The local 80-table repeat settled 240 hands with 386 ms action p95.
 - The complete production dependency audit reported no known vulnerabilities. Both native exports, native prebuild, all 20 Expo Doctor checks and three dependency compatibility tests passed.
 - EAS showed no builds or signing credentials. Confirm store records before creating any keys. See docs/store-release.md for publisher verification, policy review, signing, device tests and submission steps. No store upload or enrollment occurred.
+
+## Battle Green publisher enrollment
+- [x] Verify store requirements and locate company evidence without copying private identifiers.
+- [x] Prepare both enrollment workflows and a reusable company website draft if needed.
+- [x] Check links, privacy boundaries and outstanding owner actions.
+
+Prepared offline enrollment guide and website draft. Public app and policy links returned HTTP 200. No store registrations, purchases, DNS changes or website publication.
