@@ -33,12 +33,13 @@ export async function deleteAccount(userId: string, password?: string) {
     }
   }
 
-  if (await prisma.tableReservation.findUnique({ where: { userId } }))
-    throw new AccountDeletionError(
-      "Leave your table and wait for the hand to settle before deleting your account",
-      409,
-    );
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+    if (await tx.tableReservation.findUnique({ where: { userId } }))
+      throw new AccountDeletionError(
+        "Leave your table and wait for the hand to settle before deleting your account",
+        409,
+      );
     await tx.reminderDevice.deleteMany({ where: { session: { userId } } });
     await tx.authSession.updateMany({
       where: { userId },

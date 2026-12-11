@@ -143,3 +143,49 @@ test("bots advance without human room membership", async () => {
     await x.manager.close();
   }
 });
+
+test(
+  "a blocked table cannot stall another table or lose a queued action",
+  { timeout: 3000 },
+  async () => {
+    const { manager, storage, socket } = setup();
+    await manager.initialize();
+    const a = await manager.createAndJoin(config, socket("a"), 5000);
+    const b = await manager.createAndJoin(
+      { ...config, createdBy: "b" },
+      socket("b"),
+      5000,
+    );
+    const original = storage.save.bind(storage);
+    let unblock!: () => void, started!: () => void;
+    const gate = new Promise<void>((resolve) => (unblock = resolve));
+    const waiting = new Promise<void>((resolve) => (started = resolve));
+    storage.save = async (room) => {
+      if (room.id === a.id) {
+        started();
+        await gate;
+      }
+      await original(room);
+    };
+    try {
+      const first = manager.setReady("a", true);
+      await waiting;
+      const second = manager.setReady("a", false);
+      const other = manager.joinRoom(a.id, socket("c"), "c", "C", 5000);
+      await manager.setReady("b", true);
+      assert.equal(storage.rooms.get(b.id)?.players.get("b")?.isReady, true);
+      assert.equal(storage.rooms.get(a.id)?.revision, 1);
+      unblock();
+      await Promise.all([first, second, other]);
+      assert.equal(storage.rooms.get(a.id)?.revision, 4);
+      assert.equal(storage.rooms.get(a.id)?.players.get("a")?.isReady, false);
+      const joins = await Promise.allSettled(
+        [a, b].map((r) => manager.joinRoom(r.id, socket("d"), "d", "D", 5000)),
+      );
+      assert.equal(joins.filter((r) => r.status === "fulfilled").length, 1);
+    } finally {
+      unblock();
+      await manager.close();
+    }
+  },
+);

@@ -14,13 +14,13 @@ This change retains React/Vite, Expo/React Native, Express/Socket.IO and Prisma/
 
 Every accepted room mutation is cloned, committed to PostgreSQL, then published. A failed write does not change the published state. Runtime snapshots include the hand, command receipts, deadlines and seats. AES-256-GCM encrypts snapshots and finished-hand audit records; keys derive from `JWT_SECRET` using a separate domain string.
 
-A buy-in atomically debits the available wallet and creates a `TableReservation`. Hand settlement, statistics, table balances, ledger entries and snapshot are one serializable transaction. `HandSettlement.id` is the hand's unique settlement receipt. Repeated commands do not pay again. Referral qualification runs from a durable, retried settlement queue after the game commits.
+A buy-in atomically debits the available wallet and creates a `TableReservation`. Hand settlement, statistics, table balances, ledger entries and snapshot commit together in one transaction with participating user rows locked in ID order. `HandSettlement.id` is the hand's unique settlement receipt. Repeated commands do not pay again. Referral qualification runs from a durable, retried settlement queue after the game commits.
 
 `BUY_IN` and `CASH_OUT` ledger balances describe the wallet. `GAME_WIN` and `GAME_LOSS` balances describe the reserved table account, identified by `metadata.account = "table"`; do not sum their balance fields as one wallet history. Amounts and balances use integer chips.
 
 Startup restores rooms before `/ready` succeeds. Humans have a 60-second reconnect grace; original turn deadlines continue. Expired turns fold and overdue departures release seats safely. Reconnecting on another device replaces the old socket without reviving folded cards. The app reconnects to the saved table; it does not replay speculative local moves.
 
-**Run exactly one server coordinator.** Command serialization is process-wide, not distributed fencing. Do not enable multiple replicas or overlapping old/new coordinators. Use a stop-then-start rollout. PostgreSQL durability does not by itself authorize horizontal scaling.
+**Run exactly one server coordinator.** Player commands queue by account, then by table. Timers use the same table queue. Different tables can persist concurrently. These queues live in one process. Do not enable multiple replicas or overlapping old/new coordinators. Use a stop-then-start rollout. PostgreSQL durability does not by itself authorize horizontal scaling.
 
 ## Sessions and protocol
 

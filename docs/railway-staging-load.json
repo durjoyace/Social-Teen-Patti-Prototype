@@ -1,0 +1,506 @@
+{
+  "deployment": "407a0d8b-1d96-4509-851b-378e84a3b84b",
+  "environment": "staging",
+  "transport": "Socket.IO over loopback WebSocket",
+  "database": "ephemeral PostgreSQL in same container",
+  "runs": [
+    {
+      "tables": 10,
+      "staggerMs": 0,
+      "clients": 20,
+      "hands": 60,
+      "seconds": 0.88,
+      "handsPerSecond": 68.36,
+      "actionMs": {
+        "n": 240,
+        "p50": 15,
+        "p95": 63,
+        "p99": 71,
+        "max": 76
+      },
+      "byCommandMs": {
+        "room:create": {
+          "n": 10,
+          "p50": 59,
+          "p95": 70,
+          "p99": 70,
+          "max": 70
+        },
+        "room:join_by_code": {
+          "n": 10,
+          "p50": 31,
+          "p95": 33,
+          "p99": 33,
+          "max": 33
+        },
+        "room:ready": {
+          "n": 120,
+          "p50": 25,
+          "p95": 35,
+          "p99": 38,
+          "max": 42
+        },
+        "blind": {
+          "n": 60,
+          "p50": 13,
+          "p95": 20,
+          "p99": 29,
+          "max": 29
+        },
+        "see_cards": {
+          "n": 60,
+          "p50": 12,
+          "p95": 21,
+          "p99": 29,
+          "max": 29
+        },
+        "chaal": {
+          "n": 60,
+          "p50": 14,
+          "p95": 19,
+          "p99": 23,
+          "max": 23
+        },
+        "pack": {
+          "n": 60,
+          "p50": 56,
+          "p95": 68,
+          "p99": 76,
+          "max": 76
+        },
+        "room:leave": {
+          "n": 20,
+          "p50": 49,
+          "p95": 72,
+          "p99": 74,
+          "max": 74
+        }
+      },
+      "stats": {
+        "commands": 400,
+        "failedCommands": 0,
+        "timeouts": 0,
+        "settledHands": 60,
+        "reconnects": 0,
+        "lastStorageErrorAt": 0,
+        "rooms": 0,
+        "playing": 0
+      }
+    },
+    {
+      "tables": 40,
+      "staggerMs": 0,
+      "clients": 80,
+      "hands": 240,
+      "seconds": 2.85,
+      "handsPerSecond": 84.12,
+      "actionMs": {
+        "n": 960,
+        "p50": 53,
+        "p95": 220,
+        "p99": 227,
+        "max": 233
+      },
+      "byCommandMs": {
+        "room:create": {
+          "n": 40,
+          "p50": 131,
+          "p95": 138,
+          "p99": 138,
+          "max": 138
+        },
+        "room:join_by_code": {
+          "n": 40,
+          "p50": 89,
+          "p95": 92,
+          "p99": 96,
+          "max": 96
+        },
+        "room:ready": {
+          "n": 480,
+          "p50": 86,
+          "p95": 112,
+          "p99": 136,
+          "max": 136
+        },
+        "blind": {
+          "n": 240,
+          "p50": 49,
+          "p95": 66,
+          "p99": 67,
+          "max": 67
+        },
+        "see_cards": {
+          "n": 240,
+          "p50": 49,
+          "p95": 79,
+          "p99": 102,
+          "max": 102
+        },
+        "chaal": {
+          "n": 240,
+          "p50": 50,
+          "p95": 67,
+          "p99": 75,
+          "max": 87
+        },
+        "pack": {
+          "n": 240,
+          "p50": 204,
+          "p95": 227,
+          "p99": 231,
+          "max": 233
+        },
+        "room:leave": {
+          "n": 80,
+          "p50": 115,
+          "p95": 176,
+          "p99": 186,
+          "max": 186
+        }
+      },
+      "stats": {
+        "commands": 1600,
+        "failedCommands": 0,
+        "timeouts": 0,
+        "settledHands": 240,
+        "reconnects": 0,
+        "lastStorageErrorAt": 0,
+        "rooms": 0,
+        "playing": 0
+      }
+    },
+    {
+      "tables": 80,
+      "staggerMs": 0,
+      "clients": 160,
+      "hands": 480,
+      "seconds": 5.24,
+      "handsPerSecond": 91.63,
+      "actionMs": {
+        "n": 1920,
+        "p50": 104,
+        "p95": 373,
+        "p99": 450,
+        "max": 477
+      },
+      "byCommandMs": {
+        "room:create": {
+          "n": 80,
+          "p50": 188,
+          "p95": 307,
+          "p99": 308,
+          "max": 308
+        },
+        "room:join_by_code": {
+          "n": 80,
+          "p50": 226,
+          "p95": 261,
+          "p99": 276,
+          "max": 276
+        },
+        "room:ready": {
+          "n": 960,
+          "p50": 161,
+          "p95": 178,
+          "p99": 181,
+          "max": 199
+        },
+        "blind": {
+          "n": 480,
+          "p50": 79,
+          "p95": 154,
+          "p99": 187,
+          "max": 196
+        },
+        "see_cards": {
+          "n": 480,
+          "p50": 116,
+          "p95": 179,
+          "p99": 218,
+          "max": 223
+        },
+        "chaal": {
+          "n": 480,
+          "p50": 94,
+          "p95": 128,
+          "p99": 133,
+          "max": 156
+        },
+        "pack": {
+          "n": 480,
+          "p50": 313,
+          "p95": 449,
+          "p99": 463,
+          "max": 477
+        },
+        "room:leave": {
+          "n": 160,
+          "p50": 300,
+          "p95": 345,
+          "p99": 345,
+          "max": 346
+        }
+      },
+      "stats": {
+        "commands": 3200,
+        "failedCommands": 0,
+        "timeouts": 0,
+        "settledHands": 480,
+        "reconnects": 0,
+        "lastStorageErrorAt": 0,
+        "rooms": 0,
+        "playing": 0
+      }
+    },
+    {
+      "tables": 100,
+      "staggerMs": 0,
+      "clients": 200,
+      "hands": 600,
+      "seconds": 6.77,
+      "handsPerSecond": 88.66,
+      "actionMs": {
+        "n": 2400,
+        "p50": 120,
+        "p95": 486,
+        "p99": 601,
+        "max": 651
+      },
+      "byCommandMs": {
+        "room:create": {
+          "n": 100,
+          "p50": 222,
+          "p95": 359,
+          "p99": 359,
+          "max": 360
+        },
+        "room:join_by_code": {
+          "n": 100,
+          "p50": 205,
+          "p95": 251,
+          "p99": 261,
+          "max": 279
+        },
+        "room:ready": {
+          "n": 1200,
+          "p50": 217,
+          "p95": 255,
+          "p99": 260,
+          "max": 261
+        },
+        "blind": {
+          "n": 600,
+          "p50": 113,
+          "p95": 152,
+          "p99": 154,
+          "max": 155
+        },
+        "see_cards": {
+          "n": 600,
+          "p50": 112,
+          "p95": 181,
+          "p99": 242,
+          "max": 242
+        },
+        "chaal": {
+          "n": 600,
+          "p50": 114,
+          "p95": 141,
+          "p99": 152,
+          "max": 172
+        },
+        "pack": {
+          "n": 600,
+          "p50": 423,
+          "p95": 601,
+          "p99": 622,
+          "max": 651
+        },
+        "room:leave": {
+          "n": 200,
+          "p50": 475,
+          "p95": 592,
+          "p99": 610,
+          "max": 610
+        }
+      },
+      "stats": {
+        "commands": 4000,
+        "failedCommands": 0,
+        "timeouts": 0,
+        "settledHands": 600,
+        "reconnects": 0,
+        "lastStorageErrorAt": 0,
+        "rooms": 0,
+        "playing": 0
+      }
+    },
+    {
+      "tables": 100,
+      "staggerMs": 0,
+      "clients": 200,
+      "hands": 600,
+      "seconds": 6.15,
+      "handsPerSecond": 97.64,
+      "actionMs": {
+        "n": 2400,
+        "p50": 111,
+        "p95": 425,
+        "p99": 476,
+        "max": 489
+      },
+      "byCommandMs": {
+        "room:create": {
+          "n": 100,
+          "p50": 235,
+          "p95": 385,
+          "p99": 386,
+          "max": 387
+        },
+        "room:join_by_code": {
+          "n": 100,
+          "p50": 212,
+          "p95": 258,
+          "p99": 259,
+          "max": 272
+        },
+        "room:ready": {
+          "n": 1200,
+          "p50": 211,
+          "p95": 272,
+          "p99": 273,
+          "max": 274
+        },
+        "blind": {
+          "n": 600,
+          "p50": 110,
+          "p95": 130,
+          "p99": 135,
+          "max": 136
+        },
+        "see_cards": {
+          "n": 600,
+          "p50": 108,
+          "p95": 170,
+          "p99": 172,
+          "max": 176
+        },
+        "chaal": {
+          "n": 600,
+          "p50": 94,
+          "p95": 171,
+          "p99": 174,
+          "max": 191
+        },
+        "pack": {
+          "n": 600,
+          "p50": 353,
+          "p95": 473,
+          "p99": 486,
+          "max": 489
+        },
+        "room:leave": {
+          "n": 200,
+          "p50": 367,
+          "p95": 461,
+          "p99": 474,
+          "max": 474
+        }
+      },
+      "stats": {
+        "commands": 4000,
+        "failedCommands": 0,
+        "timeouts": 0,
+        "settledHands": 600,
+        "reconnects": 0,
+        "lastStorageErrorAt": 0,
+        "rooms": 0,
+        "playing": 0
+      }
+    },
+    {
+      "tables": 100,
+      "staggerMs": 0,
+      "clients": 200,
+      "hands": 600,
+      "seconds": 6.56,
+      "handsPerSecond": 91.49,
+      "actionMs": {
+        "n": 2400,
+        "p50": 128,
+        "p95": 456,
+        "p99": 657,
+        "max": 681
+      },
+      "byCommandMs": {
+        "room:create": {
+          "n": 100,
+          "p50": 270,
+          "p95": 391,
+          "p99": 413,
+          "max": 414
+        },
+        "room:join_by_code": {
+          "n": 100,
+          "p50": 208,
+          "p95": 241,
+          "p99": 242,
+          "max": 250
+        },
+        "room:ready": {
+          "n": 1200,
+          "p50": 198,
+          "p95": 325,
+          "p99": 331,
+          "max": 332
+        },
+        "blind": {
+          "n": 600,
+          "p50": 136,
+          "p95": 189,
+          "p99": 203,
+          "max": 231
+        },
+        "see_cards": {
+          "n": 600,
+          "p50": 119,
+          "p95": 160,
+          "p99": 174,
+          "max": 198
+        },
+        "chaal": {
+          "n": 600,
+          "p50": 101,
+          "p95": 140,
+          "p99": 164,
+          "max": 164
+        },
+        "pack": {
+          "n": 600,
+          "p50": 349,
+          "p95": 640,
+          "p99": 670,
+          "max": 681
+        },
+        "room:leave": {
+          "n": 200,
+          "p50": 357,
+          "p95": 456,
+          "p99": 472,
+          "max": 481
+        }
+      },
+      "stats": {
+        "commands": 4000,
+        "failedCommands": 0,
+        "timeouts": 0,
+        "settledHands": 600,
+        "reconnects": 0,
+        "lastStorageErrorAt": 0,
+        "rooms": 0,
+        "playing": 0
+      }
+    }
+  ]
+}

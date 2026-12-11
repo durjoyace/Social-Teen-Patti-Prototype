@@ -70,11 +70,12 @@ export interface ActionCommand {
   commandId: string;
 }
 
-/** One durable command at a time. In-memory state changes only after the DB commits. */
+/** One durable command per table at a time. In-memory state changes only after the DB commits. */
 export class RoomManager {
   private rooms = new Map<string, Room>();
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
-  private tail: Promise<unknown> = Promise.resolve();
+  private turns = new Map<string, Promise<void>>();
+  private pendingCodes = new Set<string>();
   private maintenance?: ReturnType<typeof setInterval>;
   private closed = false;
   private ready = false;
@@ -104,27 +105,32 @@ export class RoomManager {
     }
     this.ready = true;
     this.maintenance = setInterval(() => {
-      void this.run(async () => {
-        for (const room of [...this.rooms.values()]) {
-          for (const p of [...room.players.values()])
-            if (
-              !p.isBot &&
-              !p.leaving &&
-              p.disconnectedAt &&
-              Date.now() - p.disconnectedAt > 60_000
-            )
+      for (const room of this.rooms.values()) {
+        for (const p of room.players.values()) {
+          if (
+            p.isBot ||
+            p.leaving ||
+            !p.disconnectedAt ||
+            Date.now() - p.disconnectedAt <= 60_000
+          )
+            continue;
+          const disconnectedAt = p.disconnectedAt;
+          void this.forPlayer(p.odic, async () => {
+            const current = this.rooms.get(room.id)?.players.get(p.odic);
+            if (current?.disconnectedAt === disconnectedAt && !current.leaving)
               await this.leaveInternal(p.odic);
+          }).catch(() => {});
         }
-        // Referral work has its own durable queue. Never hold up game actions.
-        this.qualifying ??= this.storage
-          .qualify()
-          .catch(() => {
-            console.error("Referral processing deferred");
-          })
-          .finally(() => {
-            this.qualifying = undefined;
-          });
-      }).catch(() => {});
+      }
+      // Referral work has its own durable queue. Never hold up game actions.
+      this.qualifying ??= this.storage
+        .qualify()
+        .catch(() => {
+          console.error("Referral processing deferred");
+        })
+        .finally(() => {
+          this.qualifying = undefined;
+        });
     }, 5000);
     this.maintenance.unref();
   }
@@ -139,14 +145,47 @@ export class RoomManager {
         .length,
     };
   }
-  private run<T>(work: () => Promise<T>): Promise<T> {
+  // Player commands always acquire the player first, then the current or
+  // destination table. Timers only acquire the table. Never invert this order.
+  private enqueue<T>(key: string, work: () => Promise<T>): Promise<T> {
+    const result = (this.turns.get(key) ?? Promise.resolve()).then(work);
+    const done = () => {
+      if (this.turns.get(key) === tail) this.turns.delete(key);
+    };
+    const tail: Promise<void> = result.then(done, done);
+    this.turns.set(key, tail);
+    return result;
+  }
+  private run<T>(key: string, work: () => Promise<T>): Promise<T> {
     if (this.closed) return Promise.reject(new Error("Server is draining"));
-    const result = this.tail.then(work);
-    this.tail = result.catch((error) => {
+    return this.enqueue(key, work).catch((error) => {
       this.metrics.failedCommands++;
       console.error("[Room command]", error);
+      throw error;
     });
-    return result;
+  }
+  private forPlayer<T>(
+    userId: string,
+    work: () => Promise<T>,
+    destination?: string,
+  ) {
+    return this.run("player:" + userId, () => {
+      const id = destination ?? this.roomFor(userId)?.id;
+      return id ? this.enqueue("room:" + id, work) : work();
+    });
+  }
+  private async create(room: Room, socket: Socket) {
+    // Reserve capacity and the invite code before yielding to persistence.
+    const key = room.roomCode ?? room.id;
+    this.pendingCodes.add(key);
+    try {
+      await this.commit(room);
+    } finally {
+      this.pendingCodes.delete(key);
+    }
+    await socket.join(room.id);
+    this.broadcast(room);
+    return room;
   }
   private roomFor(userId: string) {
     return [...this.rooms.values()].find((r) => r.players.has(userId));
@@ -229,12 +268,12 @@ export class RoomManager {
       config.maxPlayers > 9
     )
       throw new Error("Invalid table settings");
-    if (this.rooms.size >= 1000)
+    if (this.rooms.size + this.pendingCodes.size >= 1000)
       throw new Error("All tables are busy. Try again shortly.");
     let code: string;
     do {
       code = randomBytes(4).toString("hex").slice(0, 6).toUpperCase();
-    } while (this.getRoomByCode(code));
+    } while (this.pendingCodes.has(code) || this.getRoomByCode(code));
     return {
       id: randomUUID(),
       ...config,
@@ -281,7 +320,7 @@ export class RoomManager {
     });
   }
   createAndJoin(config: RoomConfig, socket: Socket, buyIn: number) {
-    return this.run(async () => {
+    return this.forPlayer(config.createdBy, async () => {
       const room = this.newRoom(config);
       this.addPlayer(
         room,
@@ -290,10 +329,7 @@ export class RoomManager {
         socket.data.user.username,
         buyIn,
       );
-      await this.commit(room);
-      await socket.join(room.id);
-      this.broadcast(room);
-      return room;
+      return this.create(room, socket);
     });
   }
   joinRoom(
@@ -303,24 +339,28 @@ export class RoomManager {
     username: string,
     buyIn: number,
   ) {
-    return this.run(async () => {
-      const existing = this.roomFor(userId);
-      if (existing?.id === roomId && !existing.players.get(userId)?.leaving) {
-        await this.reconnectInternal(userId, socket);
-        return existing;
-      }
-      const found = this.rooms.get(roomId);
-      if (!found) throw new Error("Table not found");
-      const next = cloneRoom(found);
-      this.addPlayer(next, socket, userId, username, buyIn);
-      await this.commit(next);
-      await socket.join(roomId);
-      this.broadcast(next);
-      return next;
-    });
+    return this.forPlayer(
+      userId,
+      async () => {
+        const existing = this.roomFor(userId);
+        if (existing?.id === roomId && !existing.players.get(userId)?.leaving) {
+          await this.reconnectInternal(userId, socket);
+          return existing;
+        }
+        const found = this.rooms.get(roomId);
+        if (!found) throw new Error("Table not found");
+        const next = cloneRoom(found);
+        this.addPlayer(next, socket, userId, username, buyIn);
+        await this.commit(next);
+        await socket.join(roomId);
+        this.broadcast(next);
+        return next;
+      },
+      roomId,
+    );
   }
   setReady(userId: string, ready: boolean) {
-    return this.run(async () => {
+    return this.forPlayer(userId, async () => {
       const room = this.roomFor(userId);
       if (!room) throw new Error("Not in a room");
       const next = cloneRoom(room);
@@ -371,7 +411,7 @@ export class RoomManager {
     for (const p of room.players.values()) p.isReady = false;
   }
   quickPlay(socket: Socket, userId: string, username: string) {
-    return this.run(async () => {
+    return this.forPlayer(userId, async () => {
       const room = this.newRoom({
         name: "AI practice",
         variant: "CLASSIC",
@@ -397,10 +437,7 @@ export class RoomManager {
         }),
       );
       this.maybeStart(room);
-      await this.commit(room);
-      await socket.join(room.id);
-      this.broadcast(room);
-      return room;
+      return this.create(room, socket);
     });
   }
   handleAction(
@@ -409,7 +446,7 @@ export class RoomManager {
     amount?: number,
     command?: ActionCommand,
   ) {
-    return this.run(async () => {
+    return this.forPlayer(userId, async () => {
       const room = this.roomFor(userId);
       if (!room?.gameState) throw new Error("No active hand");
       if (!command) throw new Error("Update the app to continue");
@@ -456,7 +493,7 @@ export class RoomManager {
     if (![...room.players.values()].some((p) => !p.isBot)) room.players.clear();
   }
   leaveRoom(userId: string, _socket?: Socket) {
-    return this.run(() => this.leaveInternal(userId));
+    return this.forPlayer(userId, () => this.leaveInternal(userId));
   }
   private async leaveInternal(userId: string) {
     const room = this.roomFor(userId);
@@ -479,7 +516,7 @@ export class RoomManager {
     return { success: true, pending: next.players.has(userId) };
   }
   handleReconnect(userId: string, socket: Socket) {
-    return this.run(() => this.reconnectInternal(userId, socket));
+    return this.forPlayer(userId, () => this.reconnectInternal(userId, socket));
   }
   private async reconnectInternal(userId: string, socket: Socket) {
     const room = this.roomFor(userId);
@@ -499,17 +536,18 @@ export class RoomManager {
     this.broadcast(next);
     return true;
   }
-  handleDisconnect(socketId: string) {
-    if (this.closed) return Promise.resolve();
-    return this.run(async () => {
-      const room = [...this.rooms.values()].find((r) =>
-        [...r.players.values()].some((p) => p.socketId === socketId),
-      );
-      if (!room) return;
+  handleDisconnect(
+    socketId: string,
+    userId = [...this.rooms.values()]
+      .flatMap((r) => [...r.players.values()])
+      .find((p) => p.socketId === socketId)?.odic,
+  ) {
+    if (this.closed || !userId) return Promise.resolve();
+    return this.forPlayer(userId, async () => {
+      const room = this.roomFor(userId);
+      if (room?.players.get(userId)?.socketId !== socketId) return;
       const next = cloneRoom(room);
-      const p = [...next.players.values()].find(
-        (p) => p.socketId === socketId,
-      )!;
+      const p = next.players.get(userId)!;
       p.disconnectedAt = Date.now();
       p.isReady = false;
       await this.commit(next);
@@ -528,7 +566,7 @@ export class RoomManager {
       ? 600
       : Math.max(0, game.turnStartedAt + game.turnTimeoutMs - Date.now());
     const timer = setTimeout(() => {
-      void this.run(async () => {
+      void this.run("room:" + room.id, async () => {
         const current = this.rooms.get(room.id);
         if (
           !current?.gameState ||
@@ -580,7 +618,7 @@ export class RoomManager {
         await this.commit(next);
       }).catch(() => {
         const current = this.rooms.get(room.id);
-        if (current) {
+        if (current && !this.closed) {
           const retry = setTimeout(() => this.schedule(current), 1000);
           retry.unref();
           this.timers.set(room.id, retry);
@@ -640,7 +678,7 @@ export class RoomManager {
     this.ready = false;
     if (this.maintenance) clearInterval(this.maintenance);
     this.closed = true;
-    await this.tail;
+    await Promise.all(this.turns.values());
     for (const timer of this.timers.values()) clearTimeout(timer);
     await this.qualifying;
   }

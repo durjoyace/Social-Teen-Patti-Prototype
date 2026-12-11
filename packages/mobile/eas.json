@@ -27,6 +27,12 @@
         "EXPO_PUBLIC_API_URL": "https://teen-patti-server-production-8150.up.railway.app/api",
         "EXPO_PUBLIC_SOCKET_URL": "https://teen-patti-server-production-8150.up.railway.app",
         "EXPO_PUBLIC_APP_URL": "https://social-teen-patti.vercel.app"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "ios": {
+        "buildConfiguration": "Release"
       }
     }
   },
@@ -35,7 +41,8 @@
       "android": {
         "track": "internal",
         "releaseStatus": "draft"
-      }
+      },
+      "ios": {}
     }
   }
 }

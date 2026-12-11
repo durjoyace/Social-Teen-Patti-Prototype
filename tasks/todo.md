@@ -120,3 +120,15 @@ Release b175029 on December 11
 - Production worker registration, reminder status, synthetic token registration, cancellation and calendar alarm passed. Scheduled dispatch used a fake transport in tests. Physical push delivery remains unverified.
 - Both native projects generated. Production Hermes exports and all 20 Expo Doctor checks passed. EAS belongs to durjoyace1. Store release remains held for signing, physical device testing, push credentials, link association and the mobile-only audit (4 high and 12 moderate findings). Web and server dependency gates passed.
 - See docs/multiplayer-load-d0cceac.json for five isolated bursts. Across 840 hands, 6,160 commands completed with no failures or turn timeouts. At 160 clients, action p95 varied from 1.23 to 6.57 seconds. The first series shared the host with a memory-intensive dependency audit. Earlier code also experienced 15 table setup failures at 40 simultaneous tables. Local results do not establish production capacity.
+
+## Store readiness and independent multiplayer
+- [x] Resolve mobile advisories and verify exports, native generation and signing prerequisites.
+- [x] Isolate table command queues and test ordering, membership, settlement and recovery.
+- [x] Verify staging isolation, exercise concurrent multiplayer and record latency and integrity.
+- [x] Record release evidence, limitations and store submission status.
+
+### Staging and store checks
+- The Railway staging job completed 2,580 hands across six bursts with 17,200 successful commands and no turn timeouts. At 100 tables action p95 was 425–486 ms. The staging job exited and stopped its disposable database. Production remains on the earlier coordinator.
+- Direct user row locks and ordered command queues resolved the transaction conflicts observed in the first local 10-table run. The local 80-table repeat settled 240 hands with 386 ms action p95.
+- The complete production dependency audit reported no known vulnerabilities. Both native exports, native prebuild, all 20 Expo Doctor checks and three dependency compatibility tests passed.
+- EAS showed no builds or signing credentials. Confirm store records before creating any keys. See docs/store-release.md for publisher verification, policy review, signing, device tests and submission steps. No store upload or enrollment occurred.

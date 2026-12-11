@@ -385,7 +385,7 @@ export function setupSocketHandlers(io: Server) {
 
     socket.on("disconnect", (reason) => {
       console.log(`[Socket] Disconnected: ${reason}`);
-      void roomManager.handleDisconnect(socket.id).catch(console.error);
+      void roomManager.handleDisconnect(socket.id, user.userId).catch(console.error);
 
       prisma.user
         .update({
