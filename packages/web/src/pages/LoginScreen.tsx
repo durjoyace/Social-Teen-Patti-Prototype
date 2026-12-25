@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Eye, EyeOff, Lock, Mail, ShieldCheck, User } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { analytics } from '../services/analytics';
 
@@ -9,23 +9,12 @@ interface LoginScreenProps {
   onGuestPlay: () => void;
 }
 
-type AuthMode = 'welcome' | 'login' | 'register';
+import { ClubEmblem } from '../components/ClubEmblem';
+import { PracticeHand } from './PracticeHand';
+import { getPendingRoomCode } from '../services/referralAttribution';
+import './club.css';
 
-function TableCards() {
-  return (
-    <div className="relative h-32 w-48" aria-hidden="true">
-      <div className="absolute bottom-0 left-4 h-28 w-20 -rotate-12 rounded-[18px] border border-[#D7CBB5] bg-[#F6ECD8] p-2 text-[#B74035] shadow-[0_20px_45px_rgba(0,0,0,0.3)]">
-        <span className="font-display text-2xl font-black">A</span><span className="block text-xl">♥</span>
-      </div>
-      <div className="absolute bottom-1 left-16 z-10 h-[124px] w-20 rounded-[18px] border border-[#D7CBB5] bg-[#FFF9ED] p-2 text-[#17130E] shadow-[0_22px_48px_rgba(0,0,0,0.36)]">
-        <span className="font-display text-2xl font-black">A</span><span className="block text-xl">♠</span>
-      </div>
-      <div className="absolute bottom-0 right-3 h-28 w-20 rotate-12 rounded-[18px] border border-[#D7CBB5] bg-[#F6ECD8] p-2 text-[#B74035] shadow-[0_20px_45px_rgba(0,0,0,0.3)]">
-        <span className="font-display text-2xl font-black">A</span><span className="block text-xl">♦</span>
-      </div>
-    </div>
-  );
-}
+type AuthMode = 'practice' | 'welcome' | 'login' | 'register';
 
 export function LoginScreen({ onComplete, onGuestPlay }: LoginScreenProps) {
   const [mode, setMode] = useState<AuthMode>('welcome');
@@ -61,87 +50,57 @@ export function LoginScreen({ onComplete, onGuestPlay }: LoginScreenProps) {
     if (!useAuthStore.getState().error) onGuestPlay();
   };
 
+  const invite = getPendingRoomCode();
+  if (mode === 'practice') return (
+    <main className="club-entry">
+      <PracticeHand onExit={() => changeMode('welcome')} />
+    </main>
+  );
+
   return (
-    <main className="h-full overflow-y-auto bg-[#07110E] text-[#F6ECD8]">
-      <div className="mx-auto grid min-h-full w-full max-w-6xl lg:grid-cols-[minmax(0,1.05fr)_minmax(390px,0.75fr)]">
-        <section className="relative hidden overflow-hidden border-r border-white/10 bg-[#163E2D] px-12 py-10 lg:flex lg:flex-col lg:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="grid h-11 w-11 rotate-[-3deg] place-items-center rounded-xl border border-[#E8B04A]/45 bg-[#2A1714] font-display text-sm font-black text-[#E8B04A]">TP</div>
-            <div>
-              <p className="font-display text-xl font-bold">Teen Patti Social</p>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A9B9B0]">Private tables for friends</p>
-            </div>
-          </div>
-
-          <div className="py-10">
-            <TableCards />
-            <h1 className="mt-8 max-w-xl font-display text-6xl font-black leading-[0.95] tracking-[-0.04em] text-[#FFF9ED]">
-              The group chat has a table now.
-            </h1>
-            <p className="mt-5 max-w-lg text-base leading-7 text-[#C7D3CC]">
-              Create one private room, share one code, and deal with the people you already know.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 border-t border-white/10 pt-5 text-xs text-[#A9B9B0]">
-            <ShieldCheck className="h-4 w-4 text-[#E8B04A]" />
-            Adults 18+ · Social play only · No cash value
-          </div>
-        </section>
-
-        <section className="flex min-h-full flex-col px-5 py-5 sm:px-8 lg:px-10 lg:py-10">
-          <div className="flex items-center justify-between lg:hidden">
-            <div className="flex items-center gap-2.5">
-              <div className="grid h-10 w-10 rotate-[-3deg] place-items-center rounded-xl border border-[#E8B04A]/45 bg-[#2A1714] font-display text-xs font-black text-[#E8B04A]">TP</div>
-              <p className="font-display text-lg font-bold">Teen Patti Social</p>
-            </div>
-            <span className="rounded-full border border-[#E8B04A]/25 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#E8B04A]">18+ only</span>
-          </div>
-
-          <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8 sm:py-12">
+    <main className="club-entry">
+      <div className="entry-wrap">
+        <header className="flex items-center justify-between">
+          <span className="font-display text-xl font-bold"><span className="mr-2 text-[#ffcf76]">♠</span>Teen Patti Social</span>
+          <span className="text-xs text-[#d5d8c6]">18+ · Social play</span>
+        </header>
+        <div className="entry-grid">
+          <section className={mode === 'welcome' ? 'entry-art' : 'entry-art hidden lg:block'}>
+            <ClubEmblem />
+            <h1>Three cards.<br /><em>Your circle.</em></h1>
+            <p>Host a private table and invite friends with one link.</p>
+          </section>
+          <section className="entry-actions">
             <AnimatePresence mode="wait">
               {mode === 'welcome' ? (
-                <motion.div key="welcome" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-                  <div className="lg:hidden">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#E8B04A]">Your table is one invite away</p>
-                    <h1 className="mt-2 font-display text-[2.6rem] font-black leading-[0.98] tracking-[-0.035em] text-[#FFF9ED]">Deal with your people.</h1>
-                    <p className="mt-3 text-sm leading-6 text-[#8E9C94]">Private friend tables, built for the group chat.</p>
-                  </div>
-
-                  <div className="mt-8 rounded-[28px] border border-white/10 bg-[#0E1B17] p-5 shadow-[0_24px_55px_rgba(0,0,0,0.24)] sm:p-6 lg:mt-0">
-                    <p className="hidden text-[10px] font-bold uppercase tracking-[0.2em] text-[#E8B04A] lg:block">Enter the clubhouse</p>
-                    <h2 className="mt-1 hidden font-display text-3xl font-bold text-[#FFF9ED] lg:block">Ready when your friends are.</h2>
-
-                    <label className="mt-1 flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-[#07110E] px-4 py-4 text-sm leading-5 text-[#C7D3CC] lg:mt-6">
+                <motion.div key="welcome" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                  <h2 className="mb-5 font-display text-3xl font-bold">{invite ? `Join table ${invite}` : 'Take a seat'}</h2>
+                  <div>
+                    <label className="mt-1 flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-[#07110E] px-4 py-4 text-sm leading-5 text-[#C7D3CC] ">
                       <input
                         type="checkbox"
                         checked={isAdult}
                         onChange={(event) => setIsAdult(event.target.checked)}
                         className="mt-0.5 h-5 w-5 shrink-0 accent-[#E8B04A]"
                       />
-                      <span><strong className="font-semibold text-[#F6ECD8]">I am 18 or older.</strong><span className="mt-0.5 block text-xs text-[#7E8D85]">Club Points and play chips cannot be bought, wagered, or cashed out.</span></span>
+                      <span><strong className="font-semibold text-[#F6ECD8]">I am 18 or older.</strong><span className="mt-0.5 block text-xs text-[#aec4ba]">Play chips only. No purchases or cash prizes.</span></span>
                     </label>
 
                     <button
                       type="button"
                       onClick={() => void handleGuestPlay()}
                       disabled={!isAdult || isLoading}
-                      className="mt-4 min-h-[52px] w-full rounded-2xl bg-[#E8B04A] px-5 py-3.5 font-bold text-[#171006] transition-colors hover:bg-[#F0C268] disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF9ED]"
+                      className="entry-primary mt-4"
                     >
-                      {isLoading ? 'Preparing your seat…' : 'Play as guest'}
+                      {isLoading ? 'Preparing your seat…' : invite ? 'Join as guest' : 'Play as guest'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => changeMode('login')}
-                      disabled={!isAdult}
-                      className="mt-3 min-h-[52px] w-full rounded-2xl border border-white/15 bg-[#14231E] px-5 py-3.5 font-semibold text-[#F6ECD8] transition-colors hover:border-white/30 disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8B04A]"
-                    >
-                      Sign in
+                    <button className="entry-secondary" disabled={!isAdult || isLoading} onClick={() => changeMode('practice')}>
+                      Try a practice hand
                     </button>
-                    <button type="button" onClick={() => changeMode('register')} disabled={!isAdult} className="mt-4 w-full text-sm font-semibold text-[#E8B04A] disabled:cursor-not-allowed disabled:opacity-35">
-                      New here? Create an account
-                    </button>
-
+                    <div className="mt-2 flex justify-center gap-5 text-sm font-semibold text-[#ffcf76]">
+                      <button className="min-h-11" onClick={() => changeMode('login')} disabled={!isAdult || isLoading}>Sign in</button>
+                      <button className="min-h-11" onClick={() => changeMode('register')} disabled={!isAdult || isLoading}>Create account</button>
+                    </div>
                     {error && <p role="alert" className="mt-4 rounded-xl border border-[#B74035]/30 bg-[#2A1714] px-3 py-2 text-sm text-[#F2B1A9]">{error}</p>}
                   </div>
                 </motion.div>
@@ -150,9 +109,8 @@ export function LoginScreen({ onComplete, onGuestPlay }: LoginScreenProps) {
                   <button type="button" onClick={() => changeMode('welcome')} className="inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-sm font-semibold text-[#A9B9B0] hover:text-[#F6ECD8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8B04A]">
                     <ArrowLeft className="h-4 w-4" /> Back
                   </button>
-                  <p className="mt-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#E8B04A]">{mode === 'login' ? 'Welcome back' : 'Save your seat'}</p>
-                  <h1 className="mt-1 font-display text-4xl font-black tracking-[-0.03em] text-[#FFF9ED]">{mode === 'login' ? 'Return to your table.' : 'Create your account.'}</h1>
-                  <p className="mt-2 text-sm leading-6 text-[#7E8D85]">{mode === 'login' ? 'Use your email or username.' : 'Keep your profile and progress across devices.'}</p>
+                  <h1 className="mt-6 font-display text-4xl font-black tracking-[-0.03em] text-[#FFF9ED]">{mode === 'login' ? 'Return to your table.' : 'Create your account.'}</h1>
+                  <p className="mt-2 text-sm leading-6 text-[#aec4ba]">{mode === 'login' ? 'Use your email or username.' : 'Keep your profile and progress across devices.'}</p>
 
                   <form onSubmit={mode === 'login' ? handleLogin : handleRegister} className="mt-7 space-y-4">
                     {mode === 'register' && (
@@ -167,7 +125,7 @@ export function LoginScreen({ onComplete, onGuestPlay }: LoginScreenProps) {
                       type={showPassword ? 'text' : 'password'}
                       autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                       trailing={
-                        <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="grid h-9 w-9 place-items-center rounded-full text-[#7E8D85] hover:bg-white/5 hover:text-[#F6ECD8]">
+                        <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="grid h-9 w-9 place-items-center rounded-full text-[#aec4ba] hover:bg-white/5 hover:text-[#F6ECD8]">
                           {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       }
@@ -188,12 +146,11 @@ export function LoginScreen({ onComplete, onGuestPlay }: LoginScreenProps) {
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
-
-          <footer className="mx-auto w-full max-w-md border-t border-white/10 pt-4 text-center text-[10px] leading-5 text-[#66736D]">
-            By continuing, you agree to our <a href="/legal.html#terms" target="_blank" rel="noreferrer" className="underline hover:text-[#A9B9B0]">Terms</a> and <a href="/legal.html#privacy" target="_blank" rel="noreferrer" className="underline hover:text-[#A9B9B0]">Privacy Notice</a>.
+          </section>
+        </div>
+          <footer className="mx-auto w-full max-w-md border-t border-white/10 pt-4 text-center text-xs leading-5 text-[#95A89E]">
+            By continuing, you agree to our <a href="/legal.html#terms" target="_blank" rel="noreferrer" className="underline text-[#C9D6CF] hover:text-[#FFF9ED]">Terms</a> and <a href="/legal.html#privacy" target="_blank" rel="noreferrer" className="underline text-[#C9D6CF] hover:text-[#FFF9ED]">Privacy Notice</a>.
           </footer>
-        </section>
       </div>
     </main>
   );

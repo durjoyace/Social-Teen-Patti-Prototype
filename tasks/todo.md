@@ -81,3 +81,61 @@
 - [x] Extend CI to validate the production container and mobile release configuration.
 - [x] Run the complete verification suite, review the production diff, and open a merge-ready PR.
 - [ ] Configure Railway/PostgreSQL/Sentry/Mixpanel/Expo only after the required account or billing confirmations.
+
+## December 11 product review
+- [x] Trace entry, lobby and play flows and reproduce issues.
+- [x] Improve first impressions and shorten the path to a table with local guided practice.
+- [x] Repair table and review-state behavior.
+- [x] Build and exercise desktop and mobile layouts.
+
+Web verification on December 11
+- TypeScript and Vite production build passed. Mixpanel still exceeds the 400 kB chunk warning threshold.
+- Five shared tests passed. Local Chrome at 390×844 and 1440×900 exercised invite display, age controls, two practice hands, replay, pack and opening sign-in.
+- Local motion review fixtures exercised raise confirmation, nine seats, next-hand controls, individual and split payouts, and unchanged browser storage. Reproduce via /motion-review.html?scene=revealed&players=9 and /motion-review.html?scene=winner&split=1 on the dev server.
+- Live multiplayer, production deployment and native clients were outside this verification pass.
+
+## Social play and retention
+- [x] Audit data, identity, deployment and multiplayer paths.
+- [x] Implement shared private groups and recurring game nights.
+- [x] Add verified progression, personalization and retention measurement.
+- [x] Exercise real clients through join, play, reconnect and replay.
+- [x] Verify release status and record limits.
+
+Release b175029 on December 11
+- Railway readiness returned b175029. Vercel deployment dpl_EMqyLkz1kknM4i1iV6NXAPo3v9mQ matched the same Git SHA for the public site and protected team alias.
+- Two independent production Chrome sessions at 1440×900 and 390×844 created and joined a circle, verified the weekly schedule and calendar recurrence, reloaded a felt choice, shared a table, played twice and recorded two hands on one UTC day. Both temporary guest deletions returned HTTP 200.
+- A separate live two-guest test verified reconnect, private reveals, duplicate commands, replay, referral attribution and chip conservation. Both accounts were anonymized.
+- Local checks passed with 25 server tests, server and web TypeScript, production builds and the cohort query against synthetic fixtures. The web build still warns about main and analytics chunk sizes.
+- Production retention rates and sustained capacity are unmeasured. Calendar events are static imports. Hosts open tables manually. No native app deployment.
+
+## Reminders, mobile release and capacity
+- [x] Inspect scheduling, native distribution settings and multiplayer constraints.
+- [x] Implement opt-in reminders and validate rescheduling and cancellation.
+- [x] Prepare iOS and Android production bundles and identify signing requirements.
+- [x] Run isolated multiplayer load tests, address bottlenecks and report limits.
+- [x] Verify release artifacts and deployment status.
+
+### December 11 verification
+- Deployed d0cceac to Vercel and Railway. Public readiness returned that version. Live desktop and mobile-browser guests joined a circle, played two hands and verified progress. Both guest deletions returned 200. Separate production smoke passed reconnect, replay, balances, referral and cleanup.
+- Production worker registration, reminder status, synthetic token registration, cancellation and calendar alarm passed. Scheduled dispatch used a fake transport in tests. Physical push delivery remains unverified.
+- Both native projects generated. Production Hermes exports and all 20 Expo Doctor checks passed. EAS belongs to durjoyace1. Store release remains held for signing, physical device testing, push credentials, link association and the mobile-only audit (4 high and 12 moderate findings). Web and server dependency gates passed.
+- See docs/multiplayer-load-d0cceac.json for five isolated bursts. Across 840 hands, 6,160 commands completed with no failures or turn timeouts. At 160 clients, action p95 varied from 1.23 to 6.57 seconds. The first series shared the host with a memory-intensive dependency audit. Earlier code also experienced 15 table setup failures at 40 simultaneous tables. Local results do not establish production capacity.
+
+## Store readiness and independent multiplayer
+- [x] Resolve mobile advisories and verify exports, native generation and signing prerequisites.
+- [x] Isolate table command queues and test ordering, membership, settlement and recovery.
+- [x] Verify staging isolation, exercise concurrent multiplayer and record latency and integrity.
+- [x] Record release evidence, limitations and store submission status.
+
+### Staging and store checks
+- The Railway staging job completed 2,580 hands across six bursts with 17,200 successful commands and no turn timeouts. At 100 tables action p95 was 425–486 ms. The staging job exited and stopped its disposable database. Production remains on the earlier coordinator.
+- Direct user row locks and ordered command queues resolved the transaction conflicts observed in the first local 10-table run. The local 80-table repeat settled 240 hands with 386 ms action p95.
+- The complete production dependency audit reported no known vulnerabilities. Both native exports, native prebuild, all 20 Expo Doctor checks and three dependency compatibility tests passed.
+- EAS showed no builds or signing credentials. Confirm store records before creating any keys. See docs/store-release.md for publisher verification, policy review, signing, device tests and submission steps. No store upload or enrollment occurred.
+
+## Battle Green publisher enrollment
+- [x] Verify store requirements and locate company evidence without copying private identifiers.
+- [x] Prepare both enrollment workflows and a reusable company website draft if needed.
+- [x] Check links, privacy boundaries and outstanding owner actions.
+
+Prepared offline enrollment guide and website draft. Public app and policy links returned HTTP 200. No store registrations, purchases, DNS changes or website publication.

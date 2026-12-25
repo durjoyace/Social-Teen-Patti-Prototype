@@ -70,7 +70,7 @@ paymentsRouter.post('/create-order', async (req: Request, res: Response) => {
     res.json({ orderId: order.id, amount: order.amount, keyId: env.razorpayKeyId });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      res.status(400).json({ error: 'Invalid input', details: error.errors });
+      res.status(400).json({ error: 'Invalid input', details: error.issues });
       return;
     }
     console.error('Razorpay order error:', error);
@@ -159,7 +159,7 @@ paymentsRouter.post('/verify', async (req: Request, res: Response) => {
     res.json({ success: true, chips: receipt.chips.toString(), balance: result.chips.toString() });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      res.status(400).json({ error: 'Invalid input', details: error.errors });
+      res.status(400).json({ error: 'Invalid input', details: error.issues });
       return;
     }
     if (error instanceof Error && error.message === 'PAYMENT_ALREADY_CLAIMED') {

@@ -1,5 +1,9 @@
 # Production account ownership
 
+## Publisher decision · 11 December 2026
+
+The owner selected Battle Green Consulting for both Apple and Google Play. See the [enrollment field guide](enrollment/README.md). Neither proposed domain resolved during checks. Existing enrollment and D&B details still require verification. The personal Expo project remains linked for builds.
+
 ## Owner
 
 - Legal/product owner: Battle Green Consulting

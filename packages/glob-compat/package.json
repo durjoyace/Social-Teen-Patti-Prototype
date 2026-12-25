@@ -1,0 +1,7 @@
+{
+  "name": "@teen-patti/glob-compat",
+  "private": true,
+  "version": "1.0.0",
+  "main": "index.cjs",
+  "dependencies": { "glob": "14.0.6" }
+}

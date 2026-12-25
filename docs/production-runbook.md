@@ -2,7 +2,7 @@
 
 ## Release posture
 
-The repository is configured for a single real-time server replica. Rooms live in server memory; do not scale the Socket.io service horizontally until room state and Socket.io pub/sub use a shared durable/Redis-backed design. Place an edge or platform rate limit in front of the in-process limiter before a high-volume campaign.
+The repository is configured for a single real-time server replica. Rooms recover from encrypted PostgreSQL snapshots, but coordination remains single-process. Read [the durable-table release guide](durable-tables-release.md) for required draining, backup, secret preservation and migration steps; do not overlap coordinators or enable horizontal scaling. Place an edge or platform rate limit in front of the in-process limiter before a high-volume campaign.
 
 Purchases must remain disabled (`PURCHASES_ENABLED=false`, `VITE_PURCHASES_ENABLED=false`) until the responsible-play and legal gates are complete.
 
@@ -16,7 +16,7 @@ The approved 9 August 2026 release scope is an invite-only web beta:
 - Use `pnpm audit:web-beta` as the blocking runtime audit for this scope.
 - Keep `pnpm audit:prod` visible as the broader web/server/mobile audit.
 
-The mobile store release remains blocked by the unpatched `image-size` advisories in Expo/Metro's build-only dependency graph. This is a release hold, not an audit suppression.
+The full dependency audit is mandatory in CI. See the [native release checklist](store-release.md) for publisher, signing and policy prerequisites.
 
 ## Required configuration
 
@@ -37,20 +37,16 @@ Web needs HTTPS `VITE_API_URL` and `VITE_SOCKET_URL`, `VITE_SENTRY_DSN`, an expl
 
 1. Take/verify a PostgreSQL backup and test restore evidence.
 2. Run `pnpm install --frozen-lockfile`, `pnpm audit:web-beta`, and `pnpm verify` on Node 22.
-3. Deploy `server/` to Railway from its Dockerfile. Railway runs `npm run db:deploy` as a pre-deploy command; do not run multiple application replicas. Require HTTP 200 from `/health` and database-backed `/ready`, and verify the reported `APP_VERSION`.
+3. Deploy from the repository root using `server/Dockerfile` and `server/railway.json`. Railway runs `npm run db:deploy` as a pre-deploy command; do not run multiple application replicas. Require HTTP 200 from `/health` and database-backed `/ready`, and verify the reported `APP_VERSION`.
 4. Run the non-mutating gate: `SMOKE_BASE_URL=https://<backend> SMOKE_WEB_URL=https://social-teen-patti.vercel.app pnpm smoke:production`.
 5. Run the self-cleaning auth/referral/WebSocket gate by adding `SMOKE_MUTATING=true`. It creates two guests, attributes an invite, joins both to a private table, then anonymizes both accounts in `finally` cleanup.
 6. Manually complete one multiplayer game, verify double-sided Club Points plus repeat-game idempotency, and redeem one cosmetic extra in the invite-only environment.
 7. Configure the production backend endpoints in Vercel, deploy the web client, and test a complete HTTPS invite-link flow in two clean browser sessions.
 8. Watch Sentry errors, readiness, socket disconnects, game settlement failures, referral reward failures/rejections, and p95 API latency for at least 30 minutes.
 
-## Mobile release hold
+## Mobile release checks
 
-Continue building and exporting mobile bundles in CI so incompatibilities remain visible, but do not submit them to Apple or Google. Before store release:
-
-1. Require a patched Expo/Metro path for GHSA-w3rx-r6r6-pgpr and GHSA-5p2g-fcmc-qvqq, or obtain a separately documented owner-approved exception after security review.
-2. Require `pnpm audit:prod` to pass for the complete web/server/mobile graph unless that explicit exception exists.
-3. Configure the same backend endpoints in EAS, run `pnpm --filter @teen-patti/mobile config:release` and `build:preview`, then verify universal/app links on physical Android and iOS devices.
+Run the complete production audit and both device exports. Metro 0.83.8 removes the affected image-size path. Run `node --test scripts/mobile-compat.test.cjs` after any change to routing, SVG or file matching dependencies.
 
 ## Account deletion and retention
 
@@ -90,4 +86,21 @@ The referral migration is additive. Roll application deployments back first to t
 
 Expo's build graph still contains consumers of the callable `brace-expansion` 1.x API, while the current memory-bound implementation is 5.x. `packages/brace-expansion-compat` is a tested CommonJS adapter over patched 5.x and is applied through a narrow pnpm override. Do not remove or widen that override without rerunning `pnpm audit:prod`, `pnpm verify`, and the Android export gate.
 
-The full dependency audit currently reports only GHSA-w3rx-r6r6-pgpr and GHSA-5p2g-fcmc-qvqq through Expo/Metro's `image-size@1.2.1`. Both advisories currently report no patched version. They are outside the web/server runtime graph, which is why the approved web beta uses a separately blocking `audit:web-beta` command while retaining the failing full audit as the mobile-store hold.
+### Game night release checks
+
+- Keep VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY stable on Railway. The single server polls every minute for weekly games 25–30 minutes away in each circle's time zone. A database claim suppresses duplicates. Provider errors release the claim for retry within the window. A crash after claiming can lose a notification. Acceptance does not confirm device delivery.
+- Reminders apply to all private circles for the current session. Test opting in, rescheduling, cancelling and signing out on each device. Imported calendar reminders remain static. The host opens the table.
+- EAS project @durjoyace1/social-teen-patti uses the live API for preview and production. Supply GOOGLE_SERVICES_JSON as an EAS file variable, provision FCM v1 and Apple push credentials, and configure EXPO_PUSH_ACCESS_TOKEN on Railway if enhanced Expo push security is enabled.
+- Verify signing and push on real devices, including cold-start taps. Publish domain association files only after verifying the signing team and Android certificate fingerprints. Run the preview build script in packages/mobile for each platform before production.
+
+### Local capacity test
+
+Use a disposable PostgreSQL database named tp_load_test on 127.0.0.1 with NODE_ENV=test. From server, run Prisma migrate deploy then `node --import tsx scripts/load.mjs 40 3 0` for 40 two-player tables, three hands and zero milliseconds between table starts. Use 150 for staggered arrivals. The test seeds sessions directly and retains synthetic ledger history. Start with a fresh database after an interrupted run. Never use a shared database.
+
+The harness uses real Socket.IO WebSockets and local PostgreSQL. It checks hidden cards, settlement counts, chip conservation, progress, command acknowledgements and table cleanup. Actions include blind, see cards, chaal and pack. Timing excludes initial seating and final leave. Keep one authoritative server replica until room ownership and cross-replica routing exist. Repeat on dedicated staging with sustained arrivals, reconnects and production-like database latency before setting a public capacity target.
+
+### Railway staging benchmark
+
+The isolated `staging` environment runs `table-benchmark` as a one-shot job. The [six recorded runs](railway-staging-load.json) used one container for the Socket.IO server, clients and ephemeral PostgreSQL. Six hands per two-player table, no arrival staggering, and three repeats at 100 tables yielded 2,580 settled hands and 17,200 commands without failures or turn timeouts. At 200 clients the action p95 range was 425–486 ms and p99 was 476–657 ms. The container stopped after completion.
+
+To repeat, assemble a temporary build context containing server/src, server/prisma, server/scripts/load.mjs, server/benchmark, both server npm manifests, packages/shared/package.json and packages/shared/src/rules. Copy server/benchmark/Dockerfile and server/benchmark/railway.json to its root. Deploy that context to the named staging service. Confirm all six LOAD_RESULT lines and the final completion marker. This measures short bursts with local sockets and direct test session setup. It excludes public ingress, production database network latency, long-lived traffic and replica failover.
