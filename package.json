@@ -18,9 +18,15 @@
     "audit:prod": "npm_config_manage_package_manager_versions=false npx --yes pnpm@10.18.0 audit --prod",
     "test": "node --test scripts/audit-paths.test.mjs && pnpm --filter @teen-patti/brace-expansion-compat test && pnpm --filter @teen-patti/shared test && pnpm --filter teen-patti-server test",
     "typecheck": "pnpm -r typecheck",
+    "lint": "eslint --ext ts,tsx packages/web/src packages/shared/src server/src packages/mobile/src packages/mobile/app packages/mobile/App.tsx",
     "verify": "pnpm generate && pnpm test && pnpm typecheck && pnpm build"
   },
   "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
+    "eslint": "^8.57.1",
+    "eslint-plugin-react-hooks": "^4.6.2",
+    "eslint-plugin-react-refresh": "^0.4.26",
     "typescript": "^5.5.4"
   },
   "pnpm": {

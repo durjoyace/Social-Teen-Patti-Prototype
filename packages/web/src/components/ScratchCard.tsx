@@ -114,8 +114,6 @@ function generateGrid(): { grid: CardSymbol[]; winningSymbol: CardSymbol | null;
 // --- Sub-components ---
 
 function SparkleEffect({ isActive }: { isActive: boolean }) {
-  if (!isActive) return null;
-
   const sparkles = useMemo(
     () =>
       Array.from({ length: 8 }, (_, i) => ({
@@ -127,6 +125,8 @@ function SparkleEffect({ isActive }: { isActive: boolean }) {
       })),
     [],
   );
+
+  if (!isActive) return null;
 
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden">

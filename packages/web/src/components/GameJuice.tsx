@@ -303,8 +303,6 @@ interface StreakFireProps {
 export function StreakFire({ streak, className, particleCount }: StreakFireProps) {
   const reduced = useReducedMotion();
 
-  if (streak <= 0 || reduced) return null;
-
   const tier: 'small' | 'medium' | 'large' =
     streak >= 8 ? 'large' : streak >= 4 ? 'medium' : 'small';
 
@@ -322,6 +320,8 @@ export function StreakFire({ streak, className, particleCount }: StreakFireProps
       opacity: 0.5 + r() * 0.5,
     }));
   }, [streak, count, tier]);
+
+  if (streak <= 0 || reduced) return null;
 
   const baseColor =
     tier === 'large'

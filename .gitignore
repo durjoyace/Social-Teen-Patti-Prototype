@@ -49,3 +49,7 @@ Teen Paati/
 
 .dist-before-audit/
 packages/mobile/dist-audit/
+
+# Any other env file, keeping the examples
+.env*
+!.env.example
