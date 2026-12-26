@@ -11,6 +11,11 @@ test("Expo Router decodes invite parameters with the patched URI decoder", () =>
 test("native SVG selectors compile", () => {
   const css = dependency("react-native-svg")("css-select");
   assert.equal(typeof css.compile("svg > path.card"), "function");
+  const svg = { type: "tag", name: "svg", attribs: {}, children: [] };
+  const path = { type: "tag", name: "path", attribs: { class: "card" }, parent: svg, children: [] };
+  svg.children.push(path);
+  assert.equal(css.is(path, "svg > path.card"), true);
+  assert.equal(css.is(path, "svg > rect.card"), false);
 });
 test("legacy glob callback and synchronous API agree", async () => {
   const glob = require("../packages/glob-compat");
