@@ -10,6 +10,7 @@ datasource db {
 // ─── USERS & AUTH ───────────────────────────────────────────────────────────
 
 model User {
+  felt String @default("classic")
   id            String    @id @default(uuid())
   username      String    @unique
   email         String?   @unique
@@ -19,6 +20,8 @@ model User {
   avatarUrl     String?
   isGuest       Boolean   @default(false)
   adultConfirmedAt DateTime?
+
+  equippedItems Json @default("{}")
 
   // Economy
   chips         BigInt    @default(10000)
@@ -431,7 +434,9 @@ model DailyReward {
   amount      BigInt
   bonusAmount BigInt   @default(0) // VIP bonus
   claimedAt   DateTime @default(now())
+  rewardDay   DateTime? @db.Date
 
+  @@unique([userId, rewardDay])
   @@index([userId])
   @@unique([userId, claimedAt]) // Prevent double claim
 }
@@ -477,6 +482,12 @@ model Gift {
 // ─── CLUBS ──────────────────────────────────────────────────────────────────
 
 model Club {
+  inviteKey String? @unique
+  nightDay Int?
+  nightTime String?
+  nightZone String?
+  tableCode String?
+  tableId String?
   id          String       @id @default(uuid())
   name        String       @unique
   description String?
@@ -771,4 +782,62 @@ enum LeaderboardPeriod {
   WEEKLY
   MONTHLY
   ALL_TIME
+}
+
+// Private room snapshots are encrypted before storage. One replica owns commands.
+model RuntimeRoom {
+  id String @id
+  snapshot String
+  updatedAt DateTime @updatedAt
+}
+model TableReservation {
+  userId String @id
+  roomId String
+  chips BigInt
+  @@index([roomId])
+}
+model HandSettlement {
+  result String?
+  id String @id
+  roomId String
+  participants Json
+  qualified Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@index([qualified, createdAt])
+}
+model AuthSession {
+  reminderDevice ReminderDevice?
+  id String @id
+  userId String
+  refreshHash String
+  expiresAt DateTime
+  revokedAt DateTime?
+  @@index([userId])
+}
+
+// One row per human per UTC day with at least one settled social hand.
+model SocialDay {
+  userId String
+  day DateTime @db.Date
+  hands Int @default(1)
+  @@id([userId, day])
+  @@index([day])
+}
+
+model ReminderDevice {
+  id String @id
+  sessionId String @unique
+  session AuthSession @relation(fields:[sessionId],references:[id],onDelete:Cascade)
+  subscription Json
+  deliveries NightDelivery[]
+}
+
+model NightDelivery {
+  deviceId String
+  device ReminderDevice @relation(fields:[deviceId],references:[id],onDelete:Cascade)
+  clubId String
+  occurrence String
+  createdAt DateTime @default(now())
+  @@id([deviceId,clubId,occurrence])
+  @@index([createdAt])
 }

@@ -76,7 +76,7 @@ export function JoinRoomModal({ isOpen, onClose, onJoin }: JoinRoomModalProps) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 18, scale: 0.98 }}
             onKeyDown={handleKeyDown}
-            className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-50 mx-auto w-auto max-w-md rounded-[30px] border border-white/10 bg-[#0E1B17] p-5 text-[#F6ECD8] shadow-[0_30px_90px_rgba(0,0,0,0.55)] sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:p-7"
+            className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-50 mx-auto w-auto max-w-md rounded-[30px] border border-white/10 bg-[#0E1B17] p-5 text-[#F6ECD8] shadow-[0_30px_90px_rgba(0,0,0,0.55)] sm:bottom-auto sm:top-1/2 sm:[translate:0_-50%] sm:p-7"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
