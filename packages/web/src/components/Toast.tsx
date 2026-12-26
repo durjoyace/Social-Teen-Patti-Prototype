@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertCircle, CheckCircle, Info, X, XCircle } from 'lucide-react';
 import { useUIStore } from '../stores/uiStore';
 import { cn } from '../utils/cn';
@@ -31,6 +31,7 @@ const toastConfig = {
 };
 
 export function ToastContainer() {
+  const reduceMotion = useReducedMotion();
   const { toasts, removeToast } = useUIStore();
 
   return (
@@ -45,11 +46,11 @@ export function ToastContainer() {
               key={toast.id}
               role={toast.type === 'error' ? 'alert' : 'status'}
               aria-live={config.live}
-              layout
-              initial={{ opacity: 0, y: -10, scale: 0.98 }}
+              layout={!reduceMotion}
+              initial={reduceMotion ? false : { opacity: 0, y: -10, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 28, scale: 0.98 }}
-              transition={{ type: 'spring', stiffness: 350, damping: 28 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 28, scale: 0.98 }}
+              transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 350, damping: 28 }}
               className={cn(
                 'pointer-events-auto flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-[#F6ECD8] shadow-[0_16px_40px_rgba(0,0,0,0.4)] backdrop-blur-xl',
                 config.surface,
